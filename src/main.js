@@ -1,0 +1,58 @@
+// Start-up: builds the screen and connects the two modes (play, review).
+import { settings } from './storage/settings.js';
+import { setLanguage } from './i18n/index.js';
+import { applyTheme } from './themes/registry.js';
+import { registerOffline } from './platform.js';
+import { Board } from './ui/board.js';
+import { EvalBar } from './ui/evalbar.js';
+import { PlayerBar } from './ui/playerbar.js';
+import { sound } from './ui/sound.js';
+import { h } from './ui/dom.js';
+import { PlayController } from './app/play.js';
+import { ReviewController } from './app/review.js';
+import { openMenu, openNewGame, openSettings, openGameOver } from './app/dialogs.js';
+import { openDesigns } from './app/designs.js';
+
+const $ = id => document.getElementById(id);
+setLanguage(settings.get('lang'));
+
+const ui = { board: new Board($('board')), evalBar: new EvalBar($('eval')), top: new PlayerBar($('top')), bottom: new PlayerBar($('bottom')), panel: $('panel') };
+
+for (const [sel, text] of [['.files', 'ABCDEFGH'], ['.ranks', '87654321']]) for (const el of document.querySelectorAll(sel)) el.append(...[...text].map(c => h('span', {}, c)));
+
+const app = {
+  async applyTheme() {
+    const { look } = await applyTheme(settings.get('theme'), settings.get('pieces'));
+    app.play.subtitle.textContent = look.name;
+  },
+  openMenu: () => openMenu(app), openNewGame: () => openNewGame(app), openSettings, openDesigns: () => openDesigns(app),
+  gameOver: s => openGameOver(app, s),
+  newGame(o) { app.reviewer.close(); app.play.start(o); },
+  review(game) { app.play.deactivate(); app.reviewer.open(game); },
+  back() { app.reviewer.close(); app.play.session.over ? app.play.activate() : app.play.load(app.play.session); },
+};
+app.play = new PlayController(ui, app);
+app.reviewer = new ReviewController(ui, app);
+
+function applySettings() {
+  sound.enabled = settings.get('sound');
+  document.documentElement.classList.toggle('no-eval', !settings.get('evalBar'));
+  document.documentElement.classList.toggle('no-coords', !settings.get('coords'));
+}
+settings.on('change', applySettings);
+applySettings();
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('input,textarea,dialog')) return;
+  const mode = app.reviewer.active ? app.reviewer : app.play;
+  const act = { ArrowLeft: () => mode.step(-1), ArrowRight: () => mode.step(1), Home: () => mode.goto(0), End: () => mode.goto(Infinity), f: () => mode.flip(), Escape: () => app.play.session.clearPremoves() }[e.key];
+  if (act) { e.preventDefault(); act(); }
+});
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => e.preventDefault());
+
+await app.applyTheme();
+app.play.resume();
+document.documentElement.classList.add('ready');
+registerOffline();
+window.chempion = app;          // handy in the console and in tests

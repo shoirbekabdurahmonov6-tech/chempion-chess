@@ -1,0 +1,84 @@
+/* Side panel: move list, actions, game review. */
+.panel { width: 330px; align-self: center; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px; box-shadow: 0 10px 34px #0006; }
+.pane { display: flex; flex-direction: column; gap: 10px; height: min(100cqh - 90px, 620px); }
+.play-pane { height: min(100cqh - 90px, 540px); }
+.title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; }
+.title h1 { width: 100%; text-align: center; font-size: 25px; font-weight: 700; line-height: 1.1; text-transform: uppercase; }
+.title small { color: var(--muted); font-size: 16px; }
+.review-pane .title { flex-wrap: nowrap; justify-content: space-between; }
+.review-pane .title h1 { text-align: left; font-size: 22px; text-transform: none; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid2 > .primary:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tools { display: flex; justify-content: space-between; border-radius: var(--r); background: var(--inset); }
+.tools .ib { flex: 1; }
+.status { min-height: 42px; display: grid; place-items: center; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: var(--r); font-weight: 600; text-align: center; line-height: 1.2; }
+.status.mine { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.opening { color: var(--muted); font-size: 14.5px; line-height: 1.25; }
+
+.moves { position: relative; flex: 1 1 0; min-height: 60px; overflow-y: auto; padding: 8px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--inset); font-size: 18px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.mv-row { display: grid; grid-template-columns: 34px 1fr 1fr; align-items: center; }
+.no { color: var(--muted); font-size: 16px; }
+.mv { display: flex; align-items: center; gap: 5px; border: 0; background: none; text-align: left; padding: 3px 7px; border-radius: 5px; font-weight: 500; }
+.mv.on { background: var(--accent); color: var(--accent-ink); }
+.empty { color: var(--muted); padding: 6px; font-size: 16px; }
+.k { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; font: 800 11.5px/1 'Roboto Condensed', sans-serif; flex: none; vertical-align: -4px; }
+
+/* review */
+.scroll { flex: 1 1 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.scroll > * { flex: none; }
+.coach { min-height: 84px; }
+.coach-text { padding: 11px 13px; border-radius: var(--r); background: #f4efe3; color: #23211c; font-size: 17px; line-height: 1.35; }
+.graph { width: 100%; height: 72px; border-radius: 6px; cursor: pointer; touch-action: none; display: block; flex: none; }
+.g-black { fill: #2a2823; } .g-white { fill: #f1ebdc; } .g-mid { stroke: #8f8777; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.g-now { stroke: #d2542f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.pt { stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.r3 { display: grid; grid-template-columns: 1fr 78px 78px; align-items: center; gap: 6px; min-height: 28px; }
+.lab { display: flex; align-items: center; gap: 8px; }
+.cell { text-align: center; font-weight: 600; }
+.cell.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.cell.big { font-size: 23px; font-weight: 700; padding: 5px 0; border-radius: 6px; }
+.cell.light { background: #f1ebdc; color: #23211c; } .cell.dark { background: #2a2823; color: #f1ebdc; box-shadow: inset 0 0 0 1px #fff3; }
+.cell.n { color: var(--k); filter: brightness(1.25); font-size: 18px; }
+.cell.small { padding: 3px 0; border-radius: 6px; background: var(--inset); }
+.note { color: var(--muted); font-size: 14px; }
+.working { flex: 1; display: grid; place-content: center; gap: 10px; text-align: center; }
+.working b { font-size: 46px; line-height: 1; }
+.progress { width: 230px; height: 8px; border-radius: 4px; background: var(--inset); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+
+@container (max-width: 859px) and (max-aspect-ratio: 5/4) {
+  .stage > .panel { justify-self: center; width: min(100cqw - 12px, 560px); padding: 0; border: 0; background: none; box-shadow: none; align-self: start; }
+  .pane, .play-pane { height: max(222px, 100cqh - 100cqw - 81px); max-height: 420px; gap: 6px; }
+  .play-pane .title, .play-pane .opening { display: none; }
+  .play-pane { display: grid; grid-template: minmax(0, 1fr) auto auto auto / 1fr 1fr; }
+  .play-pane .moves, .play-pane .tools { grid-column: 1 / -1; }
+  .play-pane .status { grid-column: 1 / -1; grid-row: 2; min-height: 30px; padding: 3px 8px; }
+  .play-pane .moves { min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; padding: 5px 6px; }
+  .play-pane .mv-row { display: flex; flex: none; margin-right: 6px; }
+  .play-pane .no { padding-right: 2px; } .play-pane .mv { padding: 3px 5px; }
+  .play-pane .btn { min-height: 40px; padding: 4px 8px; }
+  .play-pane .grid2 { gap: 6px; }
+  .review-pane .title h1 { font-size: 19px; }
+  .review-pane .title .btn { min-height: 28px; padding: 0 4px; }
+  .review-pane .btn { min-height: 36px; padding: 3px 8px; }
+  .review-pane .moves, .review-pane .coach + .grid2 + .graph { display: none; }
+  .review-pane .grid2 { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; }
+  .review-pane .grid2 > .primary:last-child:nth-child(odd) { grid-column: auto; }
+  .coach { flex: 1; min-height: 0; overflow: auto; } .coach-text { font-size: 16px; padding: 8px 11px; }
+  .btn.wide { min-height: 42px; }
+}
+
+@container (max-height: 520px) and (min-aspect-ratio: 5/4) {
+  .panel { width: 262px; padding: 8px; }
+  .pane, .play-pane { height: calc(100cqh - 30px); gap: 6px; }
+  .play-pane .title, .play-pane .opening { display: none; }
+  .btn, .status { min-height: 36px; padding: 3px 8px; } .btn.wide { min-height: 40px; }
+  .tools .ib { min-width: 30px; height: 36px; }
+  .coach { min-height: 0; } .coach-text { font-size: 15px; padding: 7px 10px; }
+  .review-pane .graph { height: 44px; } .review-pane .title h1 { font-size: 18px; }
+}
+
+/* tall phones have room for the graph beside the coach */
+@container (max-width: 520px) and (min-height: 760px) {
+  .review-pane .coach + .grid2 + .graph { display: block; }
+}

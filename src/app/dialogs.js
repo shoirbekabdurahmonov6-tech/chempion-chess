@@ -1,0 +1,97 @@
+// Menu, new game, settings, archive, PGN import, game over.
+import { h, icon, button, iconButton, dialog, confirmBox, toast } from '../ui/dom.js';
+import { BOTS } from '../engine/bots.js';
+import { TIMES } from './play.js';
+import { settings } from '../storage/settings.js';
+import { db } from '../storage/db.js';
+import { pgnToGame, gameToPgn } from '../game/pgn.js';
+import { copyText } from '../platform.js';
+import { t } from '../i18n/index.js';
+
+/** A row of mutually exclusive choices. */
+function choice(name, options, value, onpick, cls = '') {
+  return h('div', { class: 'choice ' + cls, role: 'radiogroup', 'aria-label': name }, options.map(([v, label]) =>
+    h('label', {}, h('input', { type: 'radio', name, id: `${name}-${v}`, value: v, checked: v === value, onchange: () => onpick(v) }), h('span', {}, label))));
+}
+
+export function openMenu(app) {
+  const item = (ic, label, fn) => h('button', { type: 'button', class: 'item', onclick: () => { d.close(); fn(); } }, icon(ic), label);
+  const d = dialog(t('menu'), h('div', { class: 'items' },
+    item('plus', t('newGame'), () => openNewGame(app)), item('list', t('myGames'), () => openArchive(app)),
+    item('text', t('importPgn'), () => openPgn(app)), item('palette', t('designs'), () => app.openDesigns()),
+    item('gear', t('settings'), () => openSettings())), { cls: 'small' });
+}
+
+export function openNewGame(app) {
+  const o = { mode: settings.get('mode'), bot: settings.get('bot'), color: settings.get('color'), time: settings.get('time') };
+  const botPart = h('div', { class: 'stack' },
+    h('h3', {}, t('chooseBot')),
+    h('div', { class: 'bots', role: 'radiogroup', 'aria-label': t('chooseBot') }, BOTS.map(b => h('label', { class: 'bot' },
+      h('input', { type: 'radio', name: 'bot', id: 'bot-' + b.id, value: b.id, checked: b.id === o.bot, onchange: () => { o.bot = b.id; } }),
+      h('span', {}, h('i', { class: `pc b${b.piece}` }), h('b', {}, b.name), h('small', {}, b.elo))))),
+    h('p', { class: 'note' }, t('botNote')),
+    h('h3', {}, t('side')),
+    choice('color', [['w', t('white')], ['random', t('random')], ['b', t('black')]], o.color, v => { o.color = v; }));
+  const show = v => { o.mode = v; botPart.hidden = v !== 'bot'; };
+  const d = dialog(t('newGame'), h('div', { class: 'stack' },
+    choice('mode', [['bot', t('vsBot')], ['local', t('twoPlayers')]], o.mode, show), botPart,
+    h('h3', {}, t('time')),
+    choice('time', TIMES.map(x => [x, x === 'none' ? t('noTime') : x.replace(/\+0$/, ' daq')]), o.time, v => { o.time = v; }, 'wrap'),
+    button(t('start'), async () => {
+      const s = app.play.session;
+      if (s && !s.over && s.moves.length > 3 && !await confirmBox(t('newAsk'), t('yes'), t('cancel'))) return;
+      d.close();
+      app.newGame(o);
+    }, 'primary wide')));
+  show(o.mode);
+}
+
+export function openSettings() {
+  const toggle = key => h('label', { class: 'set' }, h('span', {}, h('b', {}, t('set.' + key)), h('small', {}, t(`set.${key}D`))),
+    h('input', { type: 'checkbox', class: 'switch', id: 'set-' + key, checked: settings.get(key), onchange: e => settings.set(key, e.target.checked) }));
+  const pick = (key, label, desc, options) => h('div', { class: 'set col' }, h('span', {}, h('b', {}, t(label)), h('small', {}, t(desc))), choice(key, options, settings.get(key), v => settings.set(key, v)));
+  dialog(t('settings'), h('div', { class: 'stack' },
+    ['evalBar', 'premove', 'dots', 'autoQueen', 'sound', 'coords', 'anim'].map(toggle),
+    pick('tray', 'set.tray', 'set.trayD', [['lost', t('set.trayLost')], ['taken', t('set.trayTaken')]]),
+    pick('level', 'set.level', 'set.levelD', [['fast', t('set.fast')], ['normal', t('set.normal')], ['deep', t('set.deep')]]),
+    h('p', { class: 'note' }, t('set.about'))));
+}
+
+const resultText = g => (g.result === '1/2-1/2' ? '½–½' : g.result === '1-0' ? '1–0' : g.result === '0-1' ? '0–1' : '*');
+
+export async function openArchive(app) {
+  const games = (await db.all('games')).sort((a, b) => b.id - a.id);
+  const list = h('div', { class: 'items' });
+  const draw = () => list.replaceChildren(...(games.length ? games.slice(0, 100).map(g => h('div', { class: 'game' },
+    h('button', { type: 'button', class: 'item', onclick: () => { d.close(); app.review(g); } },
+      h('b', { class: 'res' }, resultText(g)),
+      h('span', {}, `${g.players.w.name} – ${g.players.b.name}`,
+        h('small', {}, [new Date(g.date).toLocaleDateString('uz-Latn-UZ'), t('arch.moves', { n: Math.ceil(g.uci.length / 2) }), g.accuracy?.w != null ? `${g.accuracy.w.toFixed(0)}% / ${(g.accuracy.b ?? 0).toFixed(0)}%` : null].filter(Boolean).join(' · ')))),
+    iconButton('text', t('arch.pgn'), async () => toast(await copyText(gameToPgn(g)) ? t('arch.copied') : t('arch.copyFail'))),
+    iconButton('trash', t('remove'), async () => { await db.remove('games', g.id); games.splice(games.indexOf(g), 1); draw(); }))) : [h('p', { class: 'empty' }, t('arch.empty'))]));
+  draw();
+  const d = dialog(t('myGames'), list);
+}
+
+export function openPgn(app) {
+  const box = h('textarea', { id: 'pgn', rows: 9, spellcheck: 'false', placeholder: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *' });
+  const err = h('p', { class: 'error', role: 'alert' });
+  const d = dialog(t('importPgn'), h('div', { class: 'stack' }, h('p', {}, t('arch.pgnHelp')), box, err,
+    button(t('arch.analyse'), async () => {
+      let g;
+      try { g = pgnToGame(box.value); } catch { err.textContent = t('arch.pgnBad'); return; }
+      await db.put('games', g);
+      d.close();
+      app.review(g);
+    }, 'primary wide')));
+}
+
+export function openGameOver(app, s) {
+  const me = app.play.human, won = s.result === '1-0' ? 'w' : s.result === '0-1' ? 'b' : null;
+  const title = !won ? t('drawn') : me ? (won === me ? t('youWin') : t('youLose', { name: app.play.bot.name })) : t(won === 'w' ? 'winW' : 'winB');
+  const d = dialog(title, h('div', { class: 'stack center' },
+    h('div', { class: 'trophy' }, h('i', { class: `pc ${won ?? 'w'}K` }), won ? null : h('i', { class: 'pc bK' })),
+    h('p', {}, t('reason.' + s.reason)),
+    s.moves.length >= 2 ? button(t('review'), () => { d.close(); app.review(s.toJSON()); }, 'primary wide') : null,
+    h('div', { class: 'grid2' }, button(t('rematch'), () => { d.close(); app.newGame({}); }), button(t('newGame'), () => { d.close(); openNewGame(app); }))), { cls: 'small' });
+}

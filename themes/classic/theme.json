@@ -1,0 +1,48 @@
+{
+ "format": "chempion-theme",
+ "version": 1,
+ "id": "classic",
+ "name": "Staunton klassik",
+ "author": "Chempion Chess Uz",
+ "ui": {
+  "bg": "#263a4b",
+  "ink": "#ffffff",
+  "muted": "#a9bac8",
+  "line": "#5a7288",
+  "panel": "#3b4c5c",
+  "inset": "#2b3d4d",
+  "btn": "#48596a",
+  "btnInk": "#ffffff",
+  "accent": "#e9cfa0",
+  "accentInk": "#3a2418",
+  "frame": "#6d3a2a",
+  "frameEdge": "#4c2519",
+  "coord": "#e0b184",
+  "clock": "#2b3d4d",
+  "clockInk": "#ffffff"
+ },
+ "frame": "wood",
+ "board": {
+  "light": "#e8cea8",
+  "dark": "#9a6643",
+  "last": "#d9d04a",
+  "select": "#e8de55",
+  "dot": "#2f7d5b",
+  "premove": "#c23f2c",
+  "image": "board.webp"
+ },
+ "pieces": {
+  "wK": "wK.webp",
+  "wQ": "wQ.webp",
+  "wR": "wR.webp",
+  "wB": "wB.webp",
+  "wN": "wN.webp",
+  "wP": "wP.webp",
+  "bK": "bK.webp",
+  "bQ": "bQ.webp",
+  "bR": "bR.webp",
+  "bB": "bB.webp",
+  "bN": "bN.webp",
+  "bP": "bP.webp"
+ }
+}

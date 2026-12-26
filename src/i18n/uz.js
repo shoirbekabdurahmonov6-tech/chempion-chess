@@ -1,0 +1,67 @@
+// Oʻzbekcha matnlar. Yangi til qoʻshish: shu faylni nusxalab tarjima qiling va i18n/index.js ga ulang.
+export default {
+  appName: 'Chempion Chess', white: 'Oqlar', black: 'Qoralar', you: 'Siz', player1: '1-oʻyinchi', player2: '2-oʻyinchi',
+  turnW: 'Oqlar yurishi', turnB: 'Qoralar yurishi', yourTurn: 'Sizning yurishingiz', thinking: '{name} oʻylayapti…',
+  resign: 'Taslim', draw: 'Durang', menu: 'Menyu', settings: 'Sozlamalar', designs: 'Dizaynlar', close: 'Yopish', cancel: 'Bekor qilish', yes: 'Ha', save: 'Saqlash', remove: 'Oʻchirish',
+  undo: 'Yurishni qaytarish', hint: 'Maslahat', flip: 'Taxtani aylantirish', first: 'Boshiga', prev: 'Oldingi yurish', next: 'Keyingi yurish', last: 'Oxiriga',
+  noMoves: 'Birinchi yurishni kutyapmiz', noOpening: 'Debyut', premoveOn: 'Oldindan yurish: {n}. Bekor qilish uchun boʻsh joyni bosing',
+  newGame: 'Yangi oʻyin', rematch: 'Qayta oʻynash', review: 'Oʻyin tahlili', myGames: 'Oʻyinlarim', importPgn: 'PGN tahlil qilish',
+  vsBot: 'Botga qarshi', twoPlayers: 'Ikki kishi', chooseBot: 'Raqibni tanlang', side: 'Rangingiz', random: 'Tasodifiy', time: 'Vaqt', noTime: 'Cheklovsiz', start: 'Oʻyinni boshlash',
+  botNote: 'Reytinglar taxminiy',
+  resignAsk: 'Taslim boʻlasizmi?', drawAsk: 'Ikkala oʻyinchi ham durangga rozimi?', drawNo: '{name} durangga rozi boʻlmadi', newAsk: 'Hozirgi oʻyin tugatilsinmi?',
+  engineFail: 'Shaxmat dvigateli yuklanmadi. Internetni tekshirib, sahifani yangilang.',
+  winW: 'Oqlar yutdi', winB: 'Qoralar yutdi', youWin: 'Siz yutdingiz!', youLose: '{name} yutdi', drawn: 'Durang',
+  reason: { checkmate: 'mot bilan', resign: 'taslim boʻlish bilan', timeout: 'vaqt tugadi', timeoutDraw: 'vaqt tugadi, lekin raqibda mot qilishga dona yoʻq', stalemate: 'pat', material: 'mot qilishga dona yetmaydi', repetition: 'uch marta takrorlanish', fifty: '50 yurish qoidasi', agreed: 'kelishuv bilan', imported: '' },
+  piece: { P: 'piyoda', N: 'ot', B: 'fil', R: 'rux', Q: 'farzin', K: 'shoh' },
+  promote: 'Piyoda nimaga aylansin?',
+  evalAria: 'Ustunlik: {v}', evalTitle: 'Kimda ustunlik',
+  lostTitle: 'Oʻyindan chiqqan donalar', takenTitle: 'Urib olingan donalar',
+
+  set: {
+    evalBar: 'Ustunlik ustuni', evalBarD: 'Taxta yonida kim yutayotganini koʻrsatadi',
+    premove: 'Oldindan yurish', premoveD: 'Raqib oʻylayotganda keyingi yurishlarni navbatga qoʻying',
+    dots: 'Mumkin boʻlgan yurishlar', dotsD: 'Dona tanlanganda kataklarni belgilaydi',
+    autoQueen: 'Avtomatik farzin', autoQueenD: 'Piyoda oxiriga yetganda soʻramasdan farzin qoʻyadi',
+    sound: 'Ovozlar', soundD: 'Yurish, olish va shoh ovozlari',
+    coords: 'Koordinatalar', coordsD: 'A–H va 1–8 belgilar',
+    anim: 'Harakat animatsiyasi', animD: 'Donalar silliq suriladi',
+    tray: 'Donalar roʻyxati', trayD: 'Har bir oʻyinchi yonida nima koʻrinsin',
+    trayLost: 'Oʻzi yoʻqotgan', trayTaken: 'Raqibdan olgan',
+    level: 'Tahlil chuqurligi', levelD: 'Chuqurroq tahlil aniqroq, lekin sekinroq', fast: 'Tez', normal: 'Oʻrtacha', deep: 'Chuqur',
+    about: 'Dvigatel: Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).',
+  },
+
+  des: {
+    whole: 'Toʻliq dizayn', pieces: 'Donalar', board: 'Taxta va fon', builtIn: 'Ichki', mine: 'Yuklangan',
+    add: 'Dizayn faylini yuklash', addD: 'Claude tayyorlagan .json dizayn faylini tanlang yoki shu oynaga tashlang',
+    build: 'Oʻz rasmlarimdan yigʻish', buildD: '12 ta dona rasmi (wK.png, bQ.png…) va xohlasangiz board.png',
+    export: 'Faylga saqlash', exportFail: 'Bu yerda faylga saqlab boʻlmadi', added: '“{name}” qoʻshildi', removed: '“{name}” oʻchirildi', removeAsk: '“{name}” dizayni oʻchirilsinmi?', nameAsk: 'Dizayn nomi', myDesign: 'Mening dizaynim',
+    err: { json: 'Bu dizayn fayli emas: JSON oʻqilmadi', format: 'Bu Chempion Chess dizayn fayli emas', version: 'Dizayn fayli yangiroq ilova uchun. Ilovani yangilang', pieces: 'Donalar toʻliq emas: {list} yetishmayapti', image: '“{key}” rasmi yaroqsiz', empty: 'Faylda dona ham, taxta ham yoʻq', big: 'Fayl juda katta (eng koʻpi 12 MB)', images: 'Rasm nomlaridan donalar topilmadi. Nomlar: wK, wQ, wR, wB, wN, wP, bK, bQ, bR, bB, bN, bP', store: 'Brauzer xotirasiga saqlanmadi, dizayn sahifa yopilguncha ishlaydi' },
+  },
+
+  arch: { empty: 'Hali tugagan oʻyin yoʻq. Birinchi oʻyiningiz shu yerda saqlanadi.', open: 'Tahlil', pgn: 'PGN nusxalash', copied: 'PGN nusxalandi', copyFail: 'Nusxalab boʻlmadi', moves: '{n} yurish', pgnHelp: 'Istalgan saytdagi (chess.com, lichess) oʻyin PGN matnini qoʻying va bepul tahlil qiling.', pgnBad: 'PGN oʻqilmadi. Matnni toʻliq nusxalaganingizni tekshiring.', analyse: 'Tahlil qilish' },
+
+  rev: {
+    title: 'Oʻyin tahlili', working: 'Oʻyin tahlil qilinyapti', back: 'Oʻyinga qaytish', begin: 'Tahlilni boshlash', report: 'Hisobot',
+    accuracy: 'Aniqlik', rating: 'Oʻyin darajasi', ratingNote: 'Taxminiy, faqat shu oʻyin boʻyicha', opening: 'Debyut', middle: 'Mittelshpil', end: 'Endshpil', phases: 'Bosqichlar',
+    best: 'Eng yaxshisi', line: 'Davomi', retry: 'Qayta urinish', next: 'Keyingisi', finish: 'Hisobotga qaytish',
+    retryAsk: 'Yaxshiroq yurishni toping', retryOk: 'Toʻgʻri! {san} eng yaxshi yurish.', retryGood: '{san} ham yaxshi yurish.', retryNo: '{san} emas. Yana urinib koʻring.', checking: 'Tekshirilyapti…', give: 'Javobni koʻrsat',
+    fail: 'Tahlil toʻxtab qoldi. Qayta urinib koʻring.', again: 'Qayta tahlil',
+    summary: {
+      draw: 'Teng kurash boʻldi. Muhim lahzalarni birga koʻrib chiqamiz.',
+      clean: 'Juda aniq oʻyin! {name} deyarli xato qilmadi.',
+      swing: 'Oʻyin taqdirini {n}-yurishdagi {san} hal qildi.',
+      plain: 'Muhim lahzalarni birga koʻrib chiqamiz.',
+    },
+  },
+  kind: { brilliant: 'Dahoyona', great: 'Zoʻr', best: 'Eng yaxshi', excellent: 'Aʼlo', good: 'Yaxshi', book: 'Nazariya', forced: 'Majburiy', inaccuracy: 'Noaniqlik', mistake: 'Xato', miss: 'Boy berilgan', blunder: 'Qoʻpol xato' },
+  coach: {
+    brilliant: '{san}: dahoyona yurish!', great: '{san}: zoʻr yurish!', best: '{san}: eng yaxshi yurish.', excellent: '{san}: aʼlo yurish.', good: '{san}: yaxshi yurish.', book: '{san}: nazariy yurish.', forced: '{san}: yagona mumkin boʻlgan yurish.',
+    inaccuracy: '{san}: noaniq yurish.', mistake: '{san}: xato.', miss: '{san}: imkoniyat boy berildi.', blunder: '{san}: qoʻpol xato.',
+    sacrifice: '{piece} qurbon qilindi, evaziga hujum yoki ustunlik olinadi.', only: 'Vaziyatni saqlaydigan yagona yurish shu edi.', punish: 'Raqibning xatosidan toʻgʻri foydalanildi.',
+    mate: 'Mot!', mateFor: '{n} yurishda mot bor.', mateMissed: '{n} yurishda mot bor edi: {best}.', mateAllowed: 'Endi raqib {n} yurishda mot qila oladi.',
+    hangs: 'Endi raqib {reply} bilan {piece}ni yutib oladi.', winsWas: '{best} bilan {piece}ni yutish mumkin edi.', better: 'Kuchliroq yurish: {best}.',
+    wins: 'Bu yurish {piece}ni yutadi.', theory: '{name}.',
+    lostWin: 'Yutuqli vaziyat qoʻldan chiqdi.', nowWorse: 'Endi vaziyat raqib foydasiga.',
+  },
+};

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Chempion Chess</title>
+<meta name="claude:search" content="Oʻzbekcha shaxmat ilovasi. Botlarga qarshi yoki ikki kishi oʻynaydi, oldindan yurish, ustunlik ustuni va urib olingan donalar koʻrinadi, oʻyindan keyin chess.com uslubidagi tahlil (Game Review) bor. Kamuflyaj, Staunton va poʻlat dizaynlar almashadi, yangi dizayn fayldan yuklanadi. Chess app with bots, premoves, evaluation bar, themes and game review.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181614">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/roboto-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/board.css">
+<link rel="stylesheet" href="styles/panel.css">
+<link rel="stylesheet" href="styles/dialogs.css">
+</head>
+<body>
+<main class="stage">
+  <section class="table" aria-label="Shaxmat taxtasi">
+    <div class="pbar" id="top"></div>
+    <div class="mid">
+      <div class="evalbar" id="eval"></div>
+      <div class="frame">
+        <div class="files n" aria-hidden="true"></div><div class="files s" aria-hidden="true"></div>
+        <div class="ranks w" aria-hidden="true"></div><div class="ranks e" aria-hidden="true"></div>
+        <b class="corner a"></b><b class="corner b"></b><b class="corner c"></b><b class="corner d"></b>
+        <div class="board" id="board" data-side="w"></div>
+      </div>
+    </div>
+    <div class="pbar" id="bottom"></div>
+  </section>
+  <aside class="panel" id="panel"></aside>
+</main>
+<div id="toast" role="status" popover="manual"></div>
+<noscript>Bu ilova ishlashi uchun JavaScript kerak.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

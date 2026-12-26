@@ -1,0 +1,47 @@
+{
+ "format": "chempion-theme",
+ "version": 1,
+ "id": "slate",
+ "name": "Taktik poʻlat",
+ "author": "Chempion Chess Uz",
+ "ui": {
+  "bg": "#22313a",
+  "ink": "#f3f4ef",
+  "muted": "#a7b7be",
+  "line": "#5f7883",
+  "panel": "#3a4d55",
+  "inset": "#22323a",
+  "btn": "#465b64",
+  "btnInk": "#f3f4ef",
+  "accent": "#cfa65a",
+  "accentInk": "#1d2a31",
+  "frame": "#3b4e56",
+  "frameEdge": "#5f7883",
+  "coord": "#f3f4ef",
+  "clock": "#1c2a32",
+  "clockInk": "#f3f4ef"
+ },
+ "frame": "corners",
+ "board": {
+  "light": "#eee7d5",
+  "dark": "#33464c",
+  "last": "#dcd552",
+  "select": "#ece45a",
+  "dot": "#d8a93c",
+  "premove": "#d0452f"
+ },
+ "pieces": {
+  "wK": "wK.webp",
+  "wQ": "wQ.webp",
+  "wR": "wR.webp",
+  "wB": "wB.webp",
+  "wN": "wN.webp",
+  "wP": "wP.webp",
+  "bK": "bK.webp",
+  "bQ": "bQ.webp",
+  "bR": "bR.webp",
+  "bB": "bB.webp",
+  "bN": "bN.webp",
+  "bP": "bP.webp"
+ }
+}

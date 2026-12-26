@@ -1,0 +1,50 @@
+{
+ "format": "chempion-theme",
+ "version": 1,
+ "id": "camo",
+ "name": "Harbiy kamuflyaj",
+ "author": "Chempion Chess Uz",
+ "ui": {
+  "bg": "#181614",
+  "ink": "#e9d7ab",
+  "muted": "#a89a78",
+  "line": "#b39c69",
+  "panel": "#17181a",
+  "inset": "#0f1012",
+  "btn": "#1b1c1e",
+  "btnInk": "#e3cf9f",
+  "accent": "#d9bd7d",
+  "accentInk": "#17150f",
+  "frame": "#1a1b1d",
+  "frameEdge": "#b39c69",
+  "coord": "#cdb888",
+  "clock": "#0f1012",
+  "clockInk": "#dcc590"
+ },
+ "backdrop": "backdrop.webp",
+ "frame": "rivets",
+ "board": {
+  "light": "#c5af82",
+  "dark": "#3c392e",
+  "grid": "#b89f6a",
+  "last": "#e8e05a",
+  "select": "#f4ec62",
+  "dot": "#f6ee70",
+  "premove": "#d5482f",
+  "image": "board.webp"
+ },
+ "pieces": {
+  "wK": "wK.webp",
+  "wQ": "wQ.webp",
+  "wR": "wR.webp",
+  "wB": "wB.webp",
+  "wN": "wN.webp",
+  "wP": "wP.webp",
+  "bK": "bK.webp",
+  "bQ": "bQ.webp",
+  "bR": "bR.webp",
+  "bB": "bB.webp",
+  "bN": "bN.webp",
+  "bP": "bP.webp"
+ }
+}

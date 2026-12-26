@@ -1,0 +1,32 @@
+/* Colours come from the active theme file. The values here are fallbacks. */
+@font-face { font-family: 'Roboto Condensed'; src: url('../assets/fonts/roboto-condensed.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'DSEG7'; src: url('../assets/fonts/dseg7.woff2') format('woff2'); font-display: swap; }
+:root {
+  color-scheme: dark;
+  --bg: #181614; --ink: #e9d7ab; --muted: #a89a78; --line: #b39c69; --panel: #17181a; --inset: #0f1012;
+  --btn: #1b1c1e; --btn-ink: #e3cf9f; --accent: #d9bd7d; --accent-ink: #17150f;
+  --frame: #1a1b1d; --frame-edge: #b39c69; --coord: #cdb888; --clock: #0f1012; --clock-ink: #dcc590;
+  --b-light: #c5af82; --b-dark: #3c392e; --b-last: #e8e05a; --b-select: #f4ec62; --b-dot: #f6ee70; --b-premove: #d5482f;
+  --r: 9px;
+}
+*, ::before, ::after { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { container-type: size; margin: 0; background: var(--bg) var(--backdrop, none) center / 100% 100% no-repeat; color: var(--ink); font: 16px/1.4 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ico { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.pc { display: inline-block; background: center / contain no-repeat; }
+
+.btn { min-height: 42px; padding: 6px 14px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--btn); color: var(--btn-ink); font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.wide { width: 100%; min-height: 48px; font-size: 18px; }
+.btn.link { border: 0; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding-inline: 4px; }
+.ib { display: grid; place-items: center; min-width: 40px; height: 42px; padding: 0; border: 0; border-radius: var(--r); background: none; color: var(--btn-ink); }
+@media (hover: hover) { .btn:hover, .ib:hover, .item:hover { filter: brightness(1.18); } .ib:hover { background: var(--btn); } }
+.btn:active, .ib:active { transform: translateY(1px); }
+
+#toast { position: fixed; inset: auto auto 24px 50%; margin: 0; z-index: 50; max-width: min(92vw, 460px); padding: 11px 18px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--inset); color: var(--ink); transform: translate(-50%, 80px); opacity: 0; transition: .25s; pointer-events: none; }
+#toast.on { transform: translate(-50%, 0); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
