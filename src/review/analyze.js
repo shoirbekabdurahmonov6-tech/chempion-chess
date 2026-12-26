@@ -3,7 +3,7 @@ import { Chess } from '../../vendor/chess.js';
 import { evaluate, scoreOf } from '../engine/evaluate.js';
 import { classify, CLASSES } from './classify.js';
 import { gameRating } from './rating.js';
-import { winPercent, winFor, gameAccuracy } from '../core/eval-math.js';
+import { winPercent, winFor, gameAccuracy, decided } from '../core/eval-math.js';
 import { loadOpenings, isBook, openingOf } from '../core/openings.js';
 
 /** Evaluates every position of the game with several engines in parallel. */
@@ -86,7 +86,12 @@ export async function buildReport(game, raw) {
   const losses = moves.map(m => (['book', 'forced'].includes(m.kind) ? 0 : m.loss));
   const first = game.startTurn, accuracy = gameAccuracy(wins, losses, first);
   const { middle, end } = phases(game.moves);
-  const part = (a, b) => (b > a ? gameAccuracy(wins.slice(a, b + 1), losses.slice(a, b), (a % 2 === 0) === (first === 'w') ? 'w' : 'b') : { w: null, b: null });
+  // A phase gets a number only from players who made at least three moves in it while the game was still open.
+  const part = (a, b) => {
+    const acc = b > a ? gameAccuracy(wins.slice(a, b + 1), losses.slice(a, b), (a % 2 === 0) === (first === 'w') ? 'w' : 'b') : { w: null, b: null };
+    for (const c of ['w', 'b']) if (moves.filter((m, i) => i >= a && i < b && m.color === c && !decided(wins[i])).length < 3) acc[c] = null;
+    return acc;
+  };
   const phase = { opening: part(0, middle), middle: part(middle, end), end: part(end, moves.length) };
   const { players } = game;
   return { moves, path: game.moves.map(m => m.after), evals, wins, counts, accuracy, phase,

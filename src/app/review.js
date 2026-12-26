@@ -124,6 +124,7 @@ export class ReviewController {
         row(t('rev.opening'), phaseCell(r.phase.opening.w), phaseCell(r.phase.opening.b)),
         row(t('rev.middle'), phaseCell(r.phase.middle.w), phaseCell(r.phase.middle.b)),
         row(t('rev.end'), phaseCell(r.phase.end.w), phaseCell(r.phase.end.b)),
+        h('p', { class: 'note' }, t('rev.phaseNote')),
         r.opening ? h('p', { class: 'opening' }, `${r.opening.eco} · ${r.opening.name}`) : null),
       this.#nav(t('rev.begin'), () => this.walk()));
     this.#draw();

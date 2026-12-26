@@ -54,7 +54,7 @@ export default {
 
   rev: {
     title: 'Oʻyin tahlili', working: 'Oʻyin tahlil qilinyapti', back: 'Oʻyinga qaytish', begin: 'Tahlilni boshlash', report: 'Hisobot',
-    accuracy: 'Aniqlik', rating: 'Oʻyin darajasi', ratingNote: 'Shu oʻyindagi yurishlarga qarab, taxminiy', opening: 'Debyut', middle: 'Mittelshpil', end: 'Endshpil', phases: 'Bosqichlar',
+    accuracy: 'Aniqlik', rating: 'Oʻyin darajasi', ratingNote: 'Shu oʻyindagi yurishlarga qarab, taxminiy', opening: 'Debyut', middle: 'Mittelshpil', end: 'Endshpil', phases: 'Bosqichlar', phaseNote: '“–”: bosqich boʻlmagan yoki oʻyin ungacha hal boʻlgan',
     best: 'Eng yaxshisi', line: 'Davomi', retry: 'Qayta urinish', next: 'Keyingi muhim yurish', finish: 'Hisobot',
     retryAsk: 'Yaxshiroq yurishni toping', retryOk: 'Toʻgʻri! {san} eng yaxshi yurish.', retryGood: '{san} ham yaxshi yurish.', retryNo: '{san} emas. Yana urinib koʻring.', checking: 'Tekshirilyapti…', give: 'Javobni koʻrsat',
     fail: 'Tahlil toʻxtab qoldi. Qayta urinib koʻring.', again: 'Qayta tahlil',

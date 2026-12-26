@@ -21,6 +21,9 @@ export function moveAccuracy(loss) {
   return Math.max(0, Math.min(100, raw));
 }
 
+/** One side is so far ahead (White win%) that further moves say little about how well someone plays. */
+export const decided = w => w < 7 || w > 93;
+
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const stdev = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
 
@@ -41,8 +44,7 @@ export function gameAccuracy(wins, losses, first = 'w') {
   for (let i = 0; i < n; i++) {
     const color = (i % 2 === 0) === (first === 'w') ? 'w' : 'b';
     const weight = Math.max(0.5, Math.min(12, stdev(windows[Math.min(i, windows.length - 1)] ?? wins)));
-    // Moves in an already decided position say little about how well someone plays.
-    const share = wins[i] < 7 || wins[i] > 93 ? (losses[i] > 3 ? 1 : 0.15) : 1;
+    const share = decided(wins[i]) ? (losses[i] > 3 ? 1 : 0.15) : 1;
     acc[color].push([moveAccuracy(losses[i]), weight * share, share]);
   }
   const total = list => {
