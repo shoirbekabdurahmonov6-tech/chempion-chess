@@ -12,6 +12,7 @@ import { PlayController } from './app/play.js';
 import { ReviewController } from './app/review.js';
 import { LiveController } from './app/live.js';
 import { WatchController } from './app/watch.js';
+import { WhatIfController } from './app/branch.js';
 import { openMenu, openNewGame, openSettings, openGameOver } from './app/dialogs.js';
 import { openDesigns } from './app/designs.js';
 import { openOnline, openAudience, rejoin, watch, arrive } from './app/online.js';
@@ -31,7 +32,7 @@ const app = {
   openMenu: () => openMenu(app), openNewGame: () => openNewGame(app), openSettings, openDesigns: () => openDesigns(app),
   openOnline: () => openOnline(app), openAudience: () => openAudience(app), rejoin: (code, session) => rejoin(app, code, session),
   gameOver: s => openGameOver(app, s),
-  leave() { app.play.deactivate(); app.reviewer.close(); app.live.close(); app.watcher.close(); returnTo = null; },
+  leave() { app.play.deactivate(); app.reviewer.close(); app.whatif.close(); app.live.close(); app.watcher.close(); returnTo = null; },
   newGame(o) { app.leave(); app.play.start(o); },
   /** Another use of the board. An unfinished game against a person would be lost, so that is asked first. */
   async instead(open) {
@@ -52,12 +53,13 @@ const app = {
     app.leave();
     if (to) to(); else app.play.session.over ? app.play.activate() : app.play.load(app.play.session);
   },
-  get mode() { return [app.live, app.watcher, app.reviewer].find(m => m.active) ?? app.play; },
+  get mode() { return [app.live, app.watcher, app.whatif, app.reviewer].find(m => m.active) ?? app.play; },
 };
 let returnTo = null;
 let evalAllowed = true;           // not while a game against a person is on
 app.play = new PlayController(ui, app);
 app.reviewer = new ReviewController(ui, app);
+app.whatif = new WhatIfController(ui, app);
 app.live = new LiveController(ui, app);
 app.watcher = new WatchController(ui, app);
 

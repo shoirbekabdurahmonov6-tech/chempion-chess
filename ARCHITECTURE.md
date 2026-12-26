@@ -9,7 +9,8 @@ Maqsad: bitta oʻzgarish uchun bitta-ikkita kichik faylni oʻqish kifoya boʻlsi
 | Jonli tahlilda nechta yadro va qancha xotira ishlashi | `src/engine/service.js` (`power`) |
 | Holatni baholash: hajmi, keshi, adolatliligi | `src/engine/evaluate.js` (`BUDGET`) |
 | Jonli tahlil | `src/app/live.js` (ekran), `src/review/live.js` (mantiq) |
-| Boshqalarning oʻyinini kuzatish | `src/app/watch.js` (`LiveController` ning davomi), `src/net/watch.js` (aloqa) |
+| Oʻyindan chetga chiqib oʻz yurishlarini sinash (“shunday yursam-chi?”) | `src/app/branch.js` (`LiveController` ning davomi); oʻyin tahlilida boshlanadigan joyi: `src/app/review.js` (`#own`, `#explore`) |
+| Boshqalarning oʻyinini kuzatish | `src/app/watch.js` (`BranchController` ning davomi), `src/net/watch.js` (aloqa) |
 | Yurish bahosi chegaralari, belgilar, ranglar | `src/review/classify.js` |
 | Tahlil chuqurligi, aniqlik | `src/review/analyze.js`, `src/core/eval-math.js` |
 | Oʻyin darajasi (reyting): jadvallar va hisob | `src/review/rating.js` |
@@ -52,7 +53,7 @@ Ikki qurilma bir-biriga emas, serverga ulanadi (Cloudflare Workers, sozlamasi `w
 
 Qoidalar (`referee.js`): reytingli oʻyinda vaqt boʻlishi shart, ranglar tasodifiy, qayta oʻyinda almashadi. Soat ikkala birinchi yurishdan keyin yuradi, har yurishda koʻpi bilan 0,5 soniya tarmoq kechikishi hisobga olinmaydi. Yurish navbati raqibda boʻlsa-yu, u 60 soniya ilovada boʻlmasa, gʻalabani olish mumkin. Ikkala tomon yurmasdan toʻxtatilgan oʻyin bekor boʻladi. Ilovadan chiqishlar soni va vaqti ikkala oʻyinchiga koʻrinadi va oʻyin bilan saqlanadi. Sahifa ekran rasmini yoki fokus olmaydigan suzuvchi oynani koʻra olmaydi.
 
-**Kuzatuvchi** (`#kuzat=123456` havolasi yoki xona kodi) akkauntsiz ham kiradi va hech narsa yubormaydi. Unga har bir yurish darhol, reytingli oʻyinda ham kechikishsiz boradi, oʻyinchilar esa nechta odam kuzatayotganini koʻradi. Oʻyinchining oʻz akkaunti bilan kuzatib boʻlmaydi. `watch.js` da `real` oʻyinning yurishlari, `branch` esa kuzatuvchining oʻz varianti nechanchi yurishdan ajralgani (`null`: oʻyinning oʻzi koʻrinyapti). Oxirgi holat koʻrinib tursa, yangi yurish oʻzi chiqadi; orqaga qaytgan yoki oʻz variantini sinayotgan boʻlsa, faqat “Jonliga qaytish” tugmasidagi son oshadi.
+**Kuzatuvchi** (`#kuzat=123456` havolasi yoki xona kodi) akkauntsiz ham kiradi va hech narsa yubormaydi. Unga har bir yurish darhol, reytingli oʻyinda ham kechikishsiz boradi, oʻyinchilar esa nechta odam kuzatayotganini koʻradi. Oʻyinchining oʻz akkaunti bilan kuzatib boʻlmaydi. `branch.js` da `real` oʻyinning yurishlari, `branch` esa oʻz varianti nechanchi yurishdan ajralgani (`null`: oʻyinning oʻzi koʻrinyapti). Oxirgi holat koʻrinib tursa, yangi yurish oʻzi chiqadi; orqaga qaytgan yoki oʻz variantini sinayotgan boʻlsa, faqat “Jonliga qaytish” tugmasidagi son oshadi.
 
 Server `main` dagi har bir oʻzgarishdan keyin Cloudflare da oʻzi yangilanadi. Kompyuterda sinash: `npx wrangler dev`, soʻng `net/config.js` da `SERVER` ni vaqtincha `http://localhost:8787` qiling. Eski ilovalar yangi server bilan gaplasha olmaydigan oʻzgarish boʻlsa, `PROTOCOL` ni oshiring. Google Client ID maxfiy emas; Client secret esa ishlatilmaydi va kodga yozilmaydi.
 

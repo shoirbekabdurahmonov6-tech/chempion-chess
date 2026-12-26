@@ -1,7 +1,7 @@
 // Offline copy of the hosted app. `npm run release` fills in VERSION and FILES.
 // A new version is downloaded whole in the background and takes over when the
 // player agrees (or on the next start), so old and new files never mix.
-const VERSION = 'ccuz-f02ac0a700';
+const VERSION = 'ccuz-dfd8059a0b';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -14,6 +14,7 @@ const FILES = [
   'assets/icon-maskable-512.png',
   'assets/icon.svg',
   'data/openings.txt',
+  'src/app/branch.js',
   'src/app/designs.js',
   'src/app/dialogs.js',
   'src/app/live.js',

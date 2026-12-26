@@ -1,6 +1,6 @@
 // Live analysis: moves of a game played elsewhere are entered by hand, and the position is judged
-// at once. Works for both colours and needs no network. The screen of a spectator (watch.js) is
-// the same one, only the moves come by themselves.
+// at once. Works for both colours and needs no network. The same screen serves for own moves in a
+// game that is given (branch.js) and for watching a game, where the moves come by themselves (watch.js).
 import { GameSession } from '../game/session.js';
 import { parsePlacement, findKing, other } from '../core/board-map.js';
 import { openingAt } from '../core/openings.js';
@@ -223,7 +223,8 @@ export class LiveController {
       h('div', { class: 'tools' },
         iconButton('first', t('first'), () => this.goto(0)), iconButton('prev', t('prev'), () => this.step(-1)),
         iconButton('next', t('next'), () => this.step(1)), this.undoTool = iconButton('undo', t('live.undo'), () => this.undo()),
-        iconButton('flip', t('flip'), () => this.flip()), iconButton('close', t('rev.back'), () => this.app.back())));
+        iconButton('flip', t('flip'), () => this.flip()), iconButton('close', t('rev.back'), () => this.quit())));
   }
   header() { return h('header', { class: 'title' }, h('h1', {}, t('live.title')), this.depth, button(t('live.end'), () => this.finish(), 'link')); }
+  quit() { this.app.back(); }
 }

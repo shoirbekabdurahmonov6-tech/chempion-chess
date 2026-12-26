@@ -138,10 +138,11 @@ export class Board {
   askPromotion(color, square) {
     return new Promise(resolve => {
       const [x, y] = this.#xy(square), down = y === 0;
-      const done = v => { veil.remove(); resolve(v); };
+      let fresh = true;             // on touch screens the tap that made the move ends as a click on what has just appeared here
+      const done = (v, e) => { e.stopPropagation(); if (fresh && e.detail) return; veil.remove(); resolve(v); };
       const box = h('div', { class: 'promo', style: { left: x * 12.5 + '%', [down ? 'top' : 'bottom']: 0 } },
-        ...'QNRB'.split('').map(p => h('button', { type: 'button', class: `pc ${color}${p}`, 'aria-label': p, onclick: e => { e.stopPropagation(); done(p.toLowerCase()); } })));
-      const veil = h('div', { class: 'veil', onpointerdown: e => e.stopPropagation(), onclick: () => done(null) }, box);
+        ...'QNRB'.split('').map(p => h('button', { type: 'button', class: `pc ${color}${p}`, 'aria-label': p, onclick: e => done(p.toLowerCase(), e) })));
+      const veil = h('div', { class: 'veil', onpointerdown: e => { e.stopPropagation(); fresh = false; }, onclick: e => done(null, e) }, box);
       this.topLayer.append(veil);
     });
   }

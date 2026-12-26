@@ -8,14 +8,12 @@ import { keepAwake } from '../platform.js';
 import { h, icon, button, toast } from '../ui/dom.js';
 import { sound } from '../ui/sound.js';
 import { t } from '../i18n/index.js';
-import { LiveController } from './live.js';
+import { BranchController, common } from './branch.js';
 
 const RESULT = { '1-0': 'winW', '0-1': 'winB', '1/2-1/2': 'drawn', '*': 'net.off' };
 const split = uci => (uci ? uci.split(' ') : []);
-/** How many moves two lines have in common from the start. */
-const common = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n++; return n; };
 
-export class WatchController extends LiveController {
+export class WatchController extends BranchController {
   constructor(ui, app) { super(ui, app); this.panel.classList.add('watch-pane'); }
 
   /** `refused(why)`: the server does not let this device watch. */
@@ -42,8 +40,7 @@ export class WatchController extends LiveController {
   #awake(on) { if (on !== this.awake) keepAwake(this.awake = on); }
 
   // --- what comes from the room -----------------------------------------------
-  /** `info`: the game as the server tells it, or null before there is one. `real`: its moves. `branch`: how many of them the
-   *  shown line follows before the spectator's own moves; null while the game itself is shown. `seen`: moves seen so far. */
+  /** `info`: the game as the server tells it, or null before there is one. `seen`: how many of its moves have been seen. */
   #begin(info) {
     const real = split(info?.uci);
     Object.assign(this, { info, real, branch: null, seen: real.length });
@@ -75,7 +72,7 @@ export class WatchController extends LiveController {
     if (ended && following) sound.play('end');
     if (fresh.length && this.branch !== null) {
       const own = this.game.uciMoves();
-      if (common(own, real) === own.length) { this.#show(own, this.ply); return; }        // they have played just what was tried here
+      if (common(own, real) === own.length) { this.take(own, this.ply); return; }        // they have played just what was tried here
     } else if (fresh.length) {
       for (const u of fresh) this.game.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
       if (following && !this.ui.board.holding) {
@@ -100,22 +97,8 @@ export class WatchController extends LiveController {
   }
 
   // --- moving around --------------------------------------------------------------
-  /** Shows a line of moves: the game itself for as long as they are the same, otherwise a variation of it. */
-  #show(line, ply) {
-    const n = common(line, this.real);
-    this.branch = n === line.length ? null : n;
-    this.load(this.branch === null ? this.real : line, ply);
-  }
-  live() { this.#show(this.real, this.real.length); }
-  play(uci) {
-    if (this.game.moves[this.ply]?.uci === uci) this.goto(this.ply + 1);
-    else this.#show([...this.game.uciMoves(this.ply), uci], this.ply + 1);
-    sound.forMove(this.game.moves[this.ply - 1]);
-    return true;
-  }
-  undo() { if (this.branch !== null) { const line = this.game.uciMoves(this.game.moves.length - 1); this.#show(line, line.length); } }
+  live() { this.take(this.real, this.real.length); }
   changed(animate) { super.changed(animate); this.#head(); }
-  keep() { /* the room keeps the game */ }
 
   finish() { this.#toReview(this.#record()); }
   #toReview(game) { const { code } = this; this.app.review(game, () => this.app.watch(code)); }
