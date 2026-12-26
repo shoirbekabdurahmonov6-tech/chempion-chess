@@ -10,7 +10,16 @@
     ]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Players", "Room"] }],
+  // Cloudflare also builds every other branch, as a copy with its own empty accounts and rooms. Repeat new bindings here.
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        { "name": "PLAYERS", "class_name": "Players" },
+        { "name": "ROOMS", "class_name": "Room" }
+      ]
+    }
+  },
   "observability": { "enabled": true },
   "workers_dev": true,
-  "preview_urls": false        // only the published version may reach the accounts
+  "preview_urls": false        // the copies get no public address
 }
