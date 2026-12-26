@@ -29,22 +29,23 @@ function askSignIn(join = null, trouble = insideApp()) {
     trouble ? [h('p', {}, t('net.otherBrowser')), copy] : null, h('p', { class: 'note' }, t('net.privacy'))), { cls: 'small' });
 }
 
-/** The account: name (can be changed right here), rating, games so far. */
-function card() {
+/** The account: name (can be changed right here), rating, games so far. `gone`: the server no longer knows this device. */
+function card(gone) {
   const { me } = account, elo = h('b', {}, me.elo), record = h('p', { class: 'note' }, t('net.record', me));
   const name = h('input', { id: 'net-name', type: 'text', maxlength: 20, autocomplete: 'off', value: me.name });
   name.addEventListener('change', async () => {
     try { await account.rename(name.value); } catch (e) { failed(e.message); }
     name.value = account.me?.name ?? '';
   });
-  account.refresh().then(() => { elo.textContent = account.me.elo; record.textContent = t('net.record', account.me); }).catch(() => {});
+  account.refresh().then(() => { elo.textContent = account.me.elo; record.textContent = t('net.record', account.me); }).catch(() => { if (!account.token) gone(); });
   return h('div', { class: 'account' }, h('label', { class: 'field' }, t('net.name'), name), h('div', { class: 'rating' }, h('small', {}, t('net.rating')), elo), record);
 }
 
 export function openOnline(app) {
   if (!account.token) { askSignIn(); return; }
   const signOut = button(t('net.signOut'), () => { account.signOut(); d.close(); }, 'link');
-  const d = dialog(t('net.title'), h('div', { class: 'stack' }, card(), ...(app.play.fair ? [h('p', {}, t('net.busy'))] : rooms(app, () => d.close())), signOut));
+  const again = () => { if (d.el.open) { d.close(); askSignIn(); } };
+  const d = dialog(t('net.title'), h('div', { class: 'stack' }, card(again), ...(app.play.fair ? [h('p', {}, t('net.busy'))] : rooms(app, () => d.close())), signOut));
 }
 
 /** Opening a room, or coming into one by its number. */
