@@ -223,7 +223,8 @@ export class LiveController {
       h('div', { class: 'tools' },
         iconButton('first', t('first'), () => this.goto(0)), iconButton('prev', t('prev'), () => this.step(-1)),
         iconButton('next', t('next'), () => this.step(1)), this.undoTool = iconButton('undo', t('live.undo'), () => this.undo()),
-        iconButton('flip', t('flip'), () => this.flip()), iconButton('close', t('rev.back'), () => this.quit())));
+        iconButton('flip', t('flip'), () => this.flip()), iconButton('palette', t('designs'), () => this.app.openDesigns()),
+        iconButton('close', t('rev.back'), () => this.quit())));
   }
   header() { return h('header', { class: 'title' }, h('h1', {}, t('live.title')), this.depth, button(t('live.end'), () => this.finish(), 'link')); }
   quit() { this.app.back(); }
