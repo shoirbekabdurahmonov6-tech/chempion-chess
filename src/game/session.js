@@ -7,7 +7,8 @@ import { applyPremoves } from '../core/premove.js';
 
 /**
  * Events: move{move}, undo, turn{color}, premoves, end{result,reason}, tick, flag{color} (online only)
- * Player: {type:'human'|'bot'|'online', name, elo?, botId?, delta?, out?}. Against an online opponent
+ * Player: {type:'human'|'bot'|'online', name, elo?, piece?, delta?, out?}. A bot has a rating instead
+ * of a name (nameOf in i18n). Against an online opponent
  * the server is the referee: net/room.js brings their moves, the clock times and the result.
  */
 export class GameSession extends Emitter {

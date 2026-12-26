@@ -5,7 +5,7 @@ import { parsePlacement, materialDiff, findKing, lostPieces, other } from '../co
 import { premoveTargets } from '../core/premove.js';
 import { exchange } from '../core/ladder.js';
 import { loadOpenings, openingOf } from '../core/openings.js';
-import { botById, botMove, acceptsDraw } from '../engine/bots.js';
+import { botOf, botMove, acceptsDraw } from '../engine/bots.js';
 import { engines } from '../engine/service.js';
 import { evaluate, known, scoreNow, scoreOf } from '../engine/evaluate.js';
 import { settings, read, write } from '../storage/settings.js';
@@ -15,7 +15,7 @@ import { canFullscreen, toggleFullscreen } from '../platform.js';
 import { MoveList } from '../ui/movelist.js';
 import { signed } from '../ui/playerbar.js';
 import { sound } from '../ui/sound.js';
-import { t } from '../i18n/index.js';
+import { t, nameOf } from '../i18n/index.js';
 
 const CURRENT = 'ccuz.current';
 const STEADY = 10;               // search depth from which a score is calm enough to show
@@ -39,11 +39,11 @@ export class PlayController {
 
   // --- life cycle ---------------------------------------------------------
   start({ mode = settings.get('mode'), bot = settings.get('bot'), color = settings.get('color'), time = settings.get('time') } = {}) {
-    for (const [k, v] of Object.entries({ mode, bot, color, time })) settings.set(k, v);
+    const { elo, piece } = botOf(bot);
+    for (const [k, v] of Object.entries({ mode, bot: elo, color, time })) settings.set(k, v);
     const me = color === 'random' ? (Math.random() < .5 ? 'w' : 'b') : color;
-    const b = botById(bot);
     const players = mode === 'bot'
-      ? { [me]: { type: 'human', name: t('you'), elo: settings.get('myElo') }, [other(me)]: { type: 'bot', botId: b.id, name: b.name, elo: b.elo, piece: b.piece } }
+      ? { [me]: { type: 'human', name: t('you'), elo: settings.get('myElo') }, [other(me)]: { type: 'bot', elo, piece } }
       : { w: { type: 'human', name: t('player1') }, b: { type: 'human', name: t('player2') } };
     this.load(new GameSession({ players, timeControl: parseTime(time) }));
   }
@@ -126,7 +126,7 @@ export class PlayController {
     }
   }
   async #botTurn() {
-    const token = ++this.token, s = this.session, bot = botById(s.players[s.turn].botId);
+    const token = ++this.token, s = this.session, bot = botOf(s.players[s.turn].elo);
     const left = s.clock?.remaining(s.turn) ?? Infinity;
     const pause = s.moves.length < 2 ? 450 : Math.min(500 + Math.random() * 700, left / 40);
     try {
@@ -190,7 +190,7 @@ export class PlayController {
     if (!this.human) { if (await confirmBox(t('drawAsk'), t('yes'), t('cancel'))) s.finish('1/2-1/2', 'agreed'); return; }
     const e = known(s, s.moves.length, settings.get('level')), score = e ? scoreOf(e) : this.score;
     if (acceptsDraw(score, other(this.human), s.moves.length)) s.finish('1/2-1/2', 'agreed');
-    else toast(t('drawNo', { name: this.rival.name }));
+    else toast(t('drawNo', { name: nameOf(this.rival) }));
   }
   async hint() {
     const s = this.session, fen = s.fen;
@@ -322,7 +322,7 @@ export class PlayController {
       clearTimeout(this.counting);
       if (this.room.claimIn) this.counting = setTimeout(() => this.active && this.#status(), 1000);
     }
-    else if (this.human) text = s.turn === this.human ? t('yourTurn') : t('thinking', { name: this.rival.name });
+    else if (this.human) text = s.turn === this.human ? t('yourTurn') : t('thinking', { name: nameOf(this.rival) });
     else text = t(s.turn === 'w' ? 'turnW' : 'turnB');
     if (!s.over && !ask && s.premoves.length) text = t('premoveOn', { n: s.premoves.length });
     const n = !s.over && this.room?.watchers;

@@ -14,7 +14,7 @@ import { h, button, iconButton, toast } from '../ui/dom.js';
 import { MoveList } from '../ui/movelist.js';
 import { Graph } from '../ui/graph.js';
 import { sound } from '../ui/sound.js';
-import { t } from '../i18n/index.js';
+import { t, nameOf } from '../i18n/index.js';
 import { drawTrays } from './play.js';
 
 const BEST = '#5fb04a', HINT = 'ccuz.hint.whatif';
@@ -121,7 +121,7 @@ export class ReviewController {
       h('div', { class: 'scroll' },
         h('p', { class: 'coach-text' }, this.#summary()),
         this.graph.root,
-        row('', h('div', { class: 'cell name' }, p.w.name), h('div', { class: 'cell name' }, p.b.name)),
+        row('', h('div', { class: 'cell name' }, nameOf(p.w)), h('div', { class: 'cell name' }, nameOf(p.b))),
         row(t('rev.accuracy'), cell(pct(r.accuracy.w), 'big light'), cell(pct(r.accuracy.b), 'big dark')),
         row(t('rev.rating'), cell(r.rating.w ? '≈' + r.rating.w : '–', 'big plain'), cell(r.rating.b ? '≈' + r.rating.b : '–', 'big plain')),
         h('p', { class: 'note' }, t('rev.ratingNote')),
@@ -141,7 +141,7 @@ export class ReviewController {
     for (const m of r.moves) if (['blunder', 'miss'].includes(m.kind) && (!worst || m.loss > worst.loss)) worst = m;
     if (worst) return t('rev.summary.swing', { n: Math.ceil(worst.ply / 2), san: this.game.moves[worst.ply - 1].san });
     const top = (r.accuracy.w ?? 0) >= (r.accuracy.b ?? 0) ? 'w' : 'b';
-    if ((r.accuracy[top] ?? 0) > 92 && r.moves.length > 16) return names[top].name === t('you') ? t('rev.summary.cleanYou') : t('rev.summary.clean', { name: names[top].name });
+    if ((r.accuracy[top] ?? 0) > 92 && r.moves.length > 16) return names[top].name === t('you') ? t('rev.summary.cleanYou') : t('rev.summary.clean', { name: nameOf(names[top]) });
     return t(this.game.result === '1/2-1/2' ? 'rev.summary.draw' : 'rev.summary.plain');
   }
 
@@ -185,7 +185,8 @@ export class ReviewController {
   }
   #header(back) {
     return h('header', { class: 'title' }, h('h1', {}, t('rev.title')), back ? button(t('rev.report'), () => this.showReport(), 'link') : null,
-      iconButton('flip', t('flip'), () => this.flip()), iconButton('close', t('rev.back'), () => this.app.back()));
+      iconButton('flip', t('flip'), () => this.flip()), iconButton('palette', t('designs'), () => this.app.openDesigns()),
+      iconButton('close', t('rev.back'), () => this.app.back()));
   }
   /** Bottom row: the next step in the middle, single moves around it. */
   #nav(label, onclick) {

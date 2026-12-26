@@ -28,7 +28,7 @@ test('Opera Game review finds the famous sacrifices', async () => {
 });
 test('a quick win over a weak bot does not make a master', async () => {
   const g = GameSession.fromJSON(pgnToGame('1. e4 e5 2. Nf3 Nc6 3. Bb5 Nd4 4. Nxd4 exd4 5. O-O Qh4 6. c3 c5 7. cxd4 Qf6 8. d5 g5 9. e5 Qe6 10. dxe6 Rb8 11. exf7+ Kd8 12. fxg8=Q d5 13. Qxd5+ Kc7 14. d4 h6 15. dxc5 Be7 16. Nc3 Rg8 17. e6 Bxe6 18. Qxe6 Rbf8 *'));
-  g.players = { w: { type: 'human', name: 'A', elo: 1200 }, b: { type: 'bot', name: 'B', elo: 400 } };
+  g.players = { w: { type: 'human', name: 'A', elo: 1200 }, b: { type: 'bot', elo: 400 } };
   const { rating, phase } = await buildReport(g, await evaluateGame(g, [new Engine(ANALYST, nodeWorker)], { level: 'fast' }));
   assert.ok(rating.w >= 1100 && rating.w <= 1700, `human ${rating.w}`);
   assert.ok(rating.b >= 100 && rating.b <= 600, `bot ${rating.b}`);
@@ -48,7 +48,7 @@ test('every bot answers with a legal move, even when its network cannot load', a
   const g = GameSession.fromJSON(pgnToGame('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 *'));
   const legal = g.chess.moves({ verbose: true }).map(m => m.lan);
   for (const bot of [...BOTS, { ...BOTS[0], net: 'missing' }, { ...BOTS[7], net: 'missing' }]) {
-    assert.ok(legal.includes(await botMove(engine, bot, g)), bot.name);
+    assert.ok(legal.includes(await botMove(engine, bot, g)), `${bot.elo} ${bot.net}`);
   }
 });
 test('a finished position cannot freeze the engine', async () => {

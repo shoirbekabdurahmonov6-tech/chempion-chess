@@ -1,5 +1,6 @@
 // PGN in and out.
 import { Chess, DEFAULT_POSITION } from '../../vendor/chess.js';
+import { nameOf } from '../i18n/index.js';
 
 /** @returns a saved-game object (same shape as GameSession.toJSON) */
 export function pgnToGame(text) {
@@ -22,8 +23,8 @@ export function gameToPgn(g) {
   const d = new Date(g.date), p2 = n => String(n).padStart(2, '0');
   c.setHeader('Event', 'Chempion Chess Uz');
   c.setHeader('Date', `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`);
-  c.setHeader('White', g.players.w.name);
-  c.setHeader('Black', g.players.b.name);
+  c.setHeader('White', nameOf(g.players.w));
+  c.setHeader('Black', nameOf(g.players.b));
   c.setHeader('Result', g.result ?? '*');
   if (g.startFen !== DEFAULT_POSITION) { c.setHeader('SetUp', '1'); c.setHeader('FEN', g.startFen); }
   for (const u of g.uci) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });

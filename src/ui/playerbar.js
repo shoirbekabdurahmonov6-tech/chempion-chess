@@ -2,7 +2,7 @@
 // how often they left the app, and the rating points the game was worth.
 import { h, icon } from './dom.js';
 import { formatClock } from '../core/clock.js';
-import { t } from '../i18n/index.js';
+import { t, nameOf } from '../i18n/index.js';
 
 /** +10, −8, 0 */
 export const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0');
@@ -23,8 +23,8 @@ export class PlayerBar {
   setPlayer(p, color) {
     this.color = color;
     this.root.dataset.color = color;
-    this.name.textContent = p.name;
-    this.elo.replaceChildren(p.elo ? `(${p.elo + (p.delta ?? 0)})` : '', ...(p.delta == null ? [] : [' ', gained(p.delta)]));
+    this.name.textContent = nameOf(p);
+    this.elo.replaceChildren(p.elo && p.type !== 'bot' ? `(${p.elo + (p.delta ?? 0)})` : '', ...(p.delta == null ? [] : [' ', gained(p.delta)]));
     this.avatar.replaceChildren(p.type === 'bot' ? h('i', { class: `pc ${color}${p.piece ?? 'N'}` }) : icon('user'));
     this.out.hidden = !p.out;
     if (p.out) { this.out.lastChild.textContent = p.out.n; this.out.title = t('net.outTitle', p.out); }

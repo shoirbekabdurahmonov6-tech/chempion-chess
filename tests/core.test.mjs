@@ -11,8 +11,9 @@ import { loadOpenings, openingOf } from '../src/core/openings.js';
 import { sacrificeValue, exchangeGain } from '../src/review/classify.js';
 import { gameRating } from '../src/review/rating.js';
 import { chances, LEVELS } from '../src/review/skill.js';
-import { pickMove, plausible, acceptsDraw, BOTS } from '../src/engine/bots.js';
+import { pickMove, plausible, acceptsDraw, BOTS, botOf } from '../src/engine/bots.js';
 import { humanMoves } from '../src/engine/human.js';
+import { nameOf } from '../src/i18n/index.js';
 import { Chess } from '../vendor/chess.js';
 
 const players = { w: { type: 'human', name: 'A' }, b: { type: 'human', name: 'B' } };
@@ -122,9 +123,16 @@ test('bots pick human moves, corrected by the engine', () => {
   assert.ok(share({ heat: 1, spread: 30 }, lines, 'd2d4') < .02);                          // the check found a refutation
   assert.ok(share({ heat: 1, spread: 30 }, lines, 'f2f3') > .05);                          // a playable second choice stays
   assert.deepEqual(plausible(habit).map(m => m.uci), ['e2e4', 'd2d4', 'f2f3']);
-  assert.ok(BOTS.every((b, i) => !i || b.elo > BOTS[i - 1].elo));
   assert.equal(acceptsDraw({ cp: 300 }, 'b', 40), true);
   assert.equal(acceptsDraw({ cp: 300 }, 'w', 40), false);
+});
+test('a bot is known by its rating, also in games saved when bots had names', () => {
+  assert.ok(BOTS.every((b, i) => !i || b.elo > BOTS[i - 1].elo));
+  assert.deepEqual([1500, 1900, 'jasur', undefined].map(x => botOf(x).elo), [1500, 1800, 1000, 1000]);
+  const g = game('e2e4 e7e5').toJSON();
+  g.players = { w: { type: 'human', name: 'Siz', elo: 1200 }, b: { type: 'bot', name: 'Jasur', elo: 1500 } };
+  assert.deepEqual([nameOf(g.players.w), nameOf(g.players.b)], ['Siz', 'Bot 1500']);
+  assert.match(gameToPgn(g), /\[White "Siz"\]\s+\[Black "Bot 1500"\]/);
 });
 test('the networks know how people play', async () => {
   const after = uci => { const g = game(uci); return [g.startFen, ...g.moves.map(m => m.after)]; }, start = after('e2e4').slice(0, 1);

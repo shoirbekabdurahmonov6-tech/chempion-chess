@@ -76,7 +76,7 @@ Server `main` dagi har bir oʻzgarishdan keyin Cloudflare da oʻzi yangilanadi. 
 
 ## Bot reytinglari
 
-Maqsad: N deb yozilgan bot chess.com rapid da N reytingli odam bilan teng oʻynasin. Qanday oʻlchangan:
+Botlarning ismi yoʻq, ularni faqat reytingi bildiradi. Maqsad: N deb yozilgan bot chess.com rapid da N reytingli odam bilan teng oʻynasin. Qanday oʻlchangan:
 
 1. Oʻlchov raqibi Maia-3: har xil darajadagi odamlarni taqlid qiladigan katta tarmoq (ilovaga kirmagan). Uning darajalari oʻz yorligʻi bilan emas, Lichess da odamlarga qarshi oʻynagan akkauntlari topgan rapid reytingi bilan belgilangan.
 2. Lichess reytingi chess.com ga ChessGoals jadvali (2026-yil iyul) boʻyicha oʻtkazilgan.
@@ -85,7 +85,7 @@ Maqsad: N deb yozilgan bot chess.com rapid da N reytingli odam bilan teng oʻyna
 
 | Bot | Oʻlchangan reyting | Nimaga tayanadi |
 |---|---|---|
-| Umid 400, Laylo 700, Bekzod 1000, Nodira 1200 | 402, 693, 989, 1211 (±31–38) | har biri 140 oʻyin, model bilan toʻgʻridan-toʻgʻri |
-| Jasur 1500, Malika 1800, Sardor 2100, Kamola 2400 | 1502, 1802, 2095, 2407 (±20–45) | 1160 oʻyin boʻyicha bitta silliq egri chiziq |
+| 400, 700, 1000, 1200 | 402, 693, 989, 1211 (±31–38) | har biri 140 oʻyin, model bilan toʻgʻridan-toʻgʻri |
+| 1500, 1800, 2100, 2400 | 1481, 1783, 2093, 2417 (±25–41) | 1520 oʻyin boʻyicha bitta silliq egri chiziq |
 
-Cheklovlar: raqib odam emas, odam modeli; shkalaning oʻzida 60 ball atrofida (eng koʻpi 120) xato boʻlishi mumkin. Model chess.com dagi 1900 dan kuchli oʻynay olmaydi, shuning uchun 2100 va 2400 asosan botlarning oʻzaro oʻyinlariga tayanadi. 400 va 2400 da ChessGoals jadvali davom ettirilgan. Chempion (3000) toʻliq kuchdagi dvigatel, oʻlchanmagan. Haqiqiy odamlar oʻyini yigʻilsa, sozlama shunga qarab tuzatiladi.
+Cheklovlar: raqib odam emas, odam modeli; shkalaning oʻzida 60 ball atrofida (eng koʻpi 120) xato boʻlishi mumkin. Model chess.com dagi 1900 dan kuchli oʻynay olmaydi, shuning uchun 2100 va 2400 asosan botlarning oʻzaro oʻyinlariga tayanadi. 400 va 2400 da ChessGoals jadvali davom ettirilgan. 3000 toʻliq kuchdagi dvigatel, oʻlchanmagan. Haqiqiy odamlar oʻyini yigʻilsa, sozlama shunga qarab tuzatiladi.

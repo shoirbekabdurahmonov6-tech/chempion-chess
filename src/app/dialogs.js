@@ -1,7 +1,7 @@
 // Menu, new game, settings, archive, PGN import, game over.
 import { h, icon, button, iconButton, dialog, choice, toast } from '../ui/dom.js';
 import { signed, gained } from '../ui/playerbar.js';
-import { BOTS } from '../engine/bots.js';
+import { BOTS, botOf } from '../engine/bots.js';
 import { engines } from '../engine/service.js';
 import { TIMES, timeName, showAgain } from './play.js';
 import { account } from '../net/account.js';
@@ -9,7 +9,7 @@ import { settings } from '../storage/settings.js';
 import { db } from '../storage/db.js';
 import { pgnToGame, gameToPgn } from '../game/pgn.js';
 import { copyText, installWay, install } from '../platform.js';
-import { t } from '../i18n/index.js';
+import { t, nameOf } from '../i18n/index.js';
 
 export function openMenu(app) {
   const way = installWay();
@@ -28,13 +28,13 @@ export function openMenu(app) {
 }
 
 export function openNewGame(app) {
-  const o = { mode: settings.get('mode'), bot: settings.get('bot'), color: settings.get('color'), time: settings.get('time') };
+  const o = { mode: settings.get('mode'), bot: botOf(settings.get('bot')).elo, color: settings.get('color'), time: settings.get('time') };
   const botPart = h('div', { class: 'stack' },
     h('h3', {}, t('chooseBot')),
     h('div', { class: 'bots', role: 'radiogroup', 'aria-label': t('chooseBot') }, BOTS.map(b => h('label', { class: 'bot' },
-      h('input', { type: 'radio', name: 'bot', id: 'bot-' + b.id, value: b.id, checked: b.id === o.bot, onchange: () => { o.bot = b.id; } }),
-      h('span', {}, h('i', { class: `pc b${b.piece}` }), h('b', {}, b.name), h('small', {}, b.elo))))),
-    h('p', { class: 'note' }, t('botNote')),
+      h('input', { type: 'radio', name: 'bot', id: 'bot-' + b.elo, value: b.elo, checked: b.elo === o.bot, onchange: () => { o.bot = b.elo; } }),
+      h('span', {}, h('i', { class: `pc b${b.piece}` }), h('b', {}, b.elo))))),
+    h('p', { class: 'note' }, t('botNote', BOTS.at(-1))),
     h('h3', {}, t('side')),
     choice('color', [['w', t('white')], ['random', t('random')], ['b', t('black')]], o.color, v => { o.color = v; }));
   const show = v => { o.mode = v; botPart.hidden = v !== 'bot'; };
@@ -77,7 +77,7 @@ export async function openArchive(app) {
   const draw = () => list.replaceChildren(...(games.length ? games.slice(0, 100).map(g => h('div', { class: 'game' },
     h('button', { type: 'button', class: 'item', onclick: () => { d.close(); app.review(g); } },
       h('b', { class: 'res' }, resultText(g)),
-      h('span', {}, `${g.players.w.name} – ${g.players.b.name}`,
+      h('span', {}, `${nameOf(g.players.w)} – ${nameOf(g.players.b)}`,
         h('small', {}, [new Date(g.date).toLocaleDateString('uz-Latn-UZ'), t('arch.moves', { n: Math.ceil(g.uci.length / 2) }), g.accuracy?.w != null ? `${g.accuracy.w.toFixed(0)}% / ${(g.accuracy.b ?? 0).toFixed(0)}%` : null, ...online(g)].filter(Boolean).join(' · ')))),
     iconButton('text', t('arch.pgn'), async () => toast(await copyText(gameToPgn(g)) ? t('arch.copied') : t('arch.copyFail'))),
     iconButton('trash', t('remove'), async () => { await db.remove('games', g.id); games.splice(games.indexOf(g), 1); draw(); }))) : [h('p', { class: 'empty' }, t('arch.empty'))]));
@@ -100,7 +100,7 @@ export function openPgn(app) {
 
 export function openGameOver(app, s) {
   const me = app.play.human, { rival, room } = app.play, won = s.result === '1-0' ? 'w' : s.result === '0-1' ? 'b' : null;
-  const title = s.result === '*' ? t('net.off') : !won ? t('drawn') : me ? (won === me ? t('youWin') : t('youLose', { name: rival.name })) : t(won === 'w' ? 'winW' : 'winB');
+  const title = s.result === '*' ? t('net.off') : !won ? t('drawn') : me ? (won === me ? t('youWin') : t('youLose', { name: nameOf(rival) })) : t(won === 'w' ? 'winW' : 'winB');
   const gain = h('p', { class: 'gain' }), again = button(t('rematch'), () => { if (room) { if (!room.rematch()) toast(t('net.offline')); } else { d.close(); app.newGame({}); } });
   const draw = () => {
     const { elo, delta } = s.players[me];
