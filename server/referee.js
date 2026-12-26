@@ -12,6 +12,7 @@ const other = c => (c === 'w' ? 'b' : 'w');
 const wins = c => (c === 'w' ? '1-0' : '0-1');
 const step = u => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 const between = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi;
+const both = f => ({ w: f('w'), b: f('b') });
 
 /** Makes sense of what the host asks for. A rated game has a clock and drawn colours, so that it is fair. */
 export function readTerms({ time, color, rated } = {}) {
@@ -68,8 +69,10 @@ export class Referee {
   begin(now) {
     const { people: [host, guest], terms: { time, color } } = this.d, last = this.game;
     const white = last ? last.seats.b.id === host.id : color === 'random' ? Math.random() < .5 : color === 'w';
+    // Two players with the same name could not be told apart on the board.
+    const one = { ...host }, two = { ...guest, name: guest.name + (guest.name.toLowerCase() === host.name.toLowerCase() ? ' (2)' : '') };
     this.d.game = {
-      at: now, seats: { w: { ...(white ? host : guest) }, b: { ...(white ? guest : host) } },
+      at: now, seats: white ? { w: one, b: two } : { w: two, b: one },
       uci: [], clocks: [], left: time && { w: time.base, b: time.base }, since: now,
       draw: null, offered: { w: -OFFER_GAP, b: -OFFER_GAP }, again: { w: false, b: false },
       out: { w: { n: 0, ms: 0, since: 0 }, b: { n: 0, ms: 0, since: 0 } }, end: null, delta: null, settled: false,
@@ -179,14 +182,24 @@ export class Referee {
     const v = { t: 'state', code, terms, closed, role: me ? 'guest' : 'host', game: null };
     if (!g) return v;
     const you = this.color(id);
-    const both = f => ({ w: f('w'), b: f('b') });
     v.game = {
-      at: g.at, you, seats: both(c => ({ name: g.seats[c].name, elo: g.seats[c].elo })),
-      uci: g.uci.join(' '), clocks: g.clocks, left: g.left && both(c => Math.round(this.remaining(c, now))),
-      draw: g.draw, mayOffer: !!you && this.#mayOffer(you), again: g.again, end: g.end, delta: g.delta,
-      out: both(c => [g.out[c].n, Math.ceil((g.out[c].ms + (g.out[c].since ? now - g.out[c].since : 0)) / 1000), !!g.out[c].since]),
+      ...this.#shown(now), you, draw: g.draw, mayOffer: !!you && this.#mayOffer(you), again: g.again,
       away: both(c => { const t = away(c); return t == null ? null : Math.round((now - t) / 1000); }),
     };
     return v;
+  }
+  /** What a spectator is told: every move at once, but nothing that is only between the players. */
+  watch(now) {
+    const { code, terms, closed } = this.d;
+    return { t: 'watch', code, terms, closed, game: this.game && this.#shown(now) };
+  }
+  /** The part of the game that players and spectators see alike. */
+  #shown(now) {
+    const g = this.game;
+    return {
+      at: g.at, seats: both(c => ({ name: g.seats[c].name, elo: g.seats[c].elo })), uci: g.uci.join(' '), clocks: g.clocks,
+      left: g.left && both(c => Math.round(this.remaining(c, now))), end: g.end, delta: g.delta,
+      out: both(c => [g.out[c].n, Math.ceil((g.out[c].ms + (g.out[c].since ? now - g.out[c].since : 0)) / 1000), !!g.out[c].since]),
+    };
   }
 }

@@ -1,4 +1,4 @@
-// Start-up: builds the screen and connects the three modes (play, live analysis, review).
+// Start-up: builds the screen and connects its uses (play, live analysis, watching, review).
 import { settings } from './storage/settings.js';
 import { setLanguage, t } from './i18n/index.js';
 import { applyTheme } from './themes/registry.js';
@@ -11,9 +11,11 @@ import { h, toast } from './ui/dom.js';
 import { PlayController } from './app/play.js';
 import { ReviewController } from './app/review.js';
 import { LiveController } from './app/live.js';
+import { WatchController } from './app/watch.js';
+import { WhatIfController } from './app/branch.js';
 import { openMenu, openNewGame, openSettings, openGameOver } from './app/dialogs.js';
 import { openDesigns } from './app/designs.js';
-import { openOnline, rejoin, arrive } from './app/online.js';
+import { openOnline, openAudience, rejoin, watch, arrive } from './app/online.js';
 
 const $ = id => document.getElementById(id);
 setLanguage(settings.get('lang'));
@@ -28,9 +30,9 @@ const app = {
     app.play.subtitle.textContent = look.name;
   },
   openMenu: () => openMenu(app), openNewGame: () => openNewGame(app), openSettings, openDesigns: () => openDesigns(app),
-  openOnline: () => openOnline(app), rejoin: (code, session) => rejoin(app, code, session),
+  openOnline: () => openOnline(app), openAudience: () => openAudience(app), rejoin: (code, session) => rejoin(app, code, session),
   gameOver: s => openGameOver(app, s),
-  leave() { app.play.deactivate(); app.reviewer.close(); app.live.close(); },
+  leave() { app.play.deactivate(); app.reviewer.close(); app.whatif.close(); app.live.close(); app.watcher.close(); returnTo = null; },
   newGame(o) { app.leave(); app.play.start(o); },
   /** Another use of the board. An unfinished game against a person would be lost, so that is asked first. */
   async instead(open) {
@@ -40,16 +42,26 @@ const app = {
     app.leave();
     open();
   },
-  review: game => app.instead(() => app.reviewer.open(game)),
+  /** `from`: where its close button leads, if not to the game on the board. */
+  review: (game, from = null) => app.instead(() => { returnTo = from; app.reviewer.open(game); }),
   openLive: () => app.instead(() => app.live.open()),
+  /** Looks at a game between two people elsewhere. */
+  watch: code => watch(app, code),
   showEval(on) { if (on === evalAllowed) return; evalAllowed = on; applySettings(); },
-  back() { app.leave(); app.play.session.over ? app.play.activate() : app.play.load(app.play.session); },
-  get mode() { return [app.live, app.reviewer].find(m => m.active) ?? app.play; },
+  back() {
+    const to = returnTo;
+    app.leave();
+    if (to) to(); else app.play.session.over ? app.play.activate() : app.play.load(app.play.session);
+  },
+  get mode() { return [app.live, app.watcher, app.whatif, app.reviewer].find(m => m.active) ?? app.play; },
 };
+let returnTo = null;
 let evalAllowed = true;           // not while a game against a person is on
 app.play = new PlayController(ui, app);
 app.reviewer = new ReviewController(ui, app);
+app.whatif = new WhatIfController(ui, app);
 app.live = new LiveController(ui, app);
+app.watcher = new WatchController(ui, app);
 
 function applySettings() {
   sound.enabled = settings.get('sound');

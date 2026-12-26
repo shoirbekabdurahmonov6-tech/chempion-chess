@@ -32,7 +32,7 @@ export default {
     tray: 'Donalar roʻyxati', trayD: 'Har bir oʻyinchi yonida nima koʻrinsin',
     trayLost: 'Oʻzi yoʻqotgan', trayTaken: 'Raqibdan olgan',
     level: 'Tahlil chuqurligi', levelD: 'Chuqurroq tahlil aniqroq, lekin sekinroq', fast: 'Tez', normal: 'Oʻrtacha', deep: 'Chuqur',
-    about: 'Baholash: Stockfish 19 Lite, botlar: Maia va Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).',
+    about: 'Baholash: Stockfish 19 Lite, botlar: Maia va Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).', cores: 'Jonli tahlil shu qurilmaning {n} ta yadrosida ishlaydi.',
   },
 
   // Against people on other devices
@@ -45,9 +45,10 @@ export default {
     name: 'Ismingiz', signOut: 'Akkauntdan chiqish', busy: 'Hozir oʻyin ketyapti. Yangi xona ochish uchun avval uni tugating.',
     rated: 'Reytingli', ratedD: 'Yutqazgan oʻyinchidan yutganga 1 dan 15 gacha ball oʻtadi. Ranglar tasodifiy tanlanadi.', casual: 'Doʻstona', casualD: 'Reyting oʻzgarmaydi.',
     fair: 'Oʻyin tugaguncha ikkalangizda ham ustunlik ustuni, maslahat va tahlil oʻchiq. Ilovadan chiqsangiz, raqibingiz buni koʻradi.',
-    new: 'Yangi xona', create: 'Xona ochish', byCode: 'Kod bilan kirish', join: 'Kirish', entering: 'Xonaga kirish', joinD: 'Raqibingiz ochgan xonaning 6 raqamli kodini yozing.', code: 'Xona kodi', codeShort: 'Kod 6 ta raqamdan iborat',
-    room: 'Xona tayyor', invite: 'Raqibingiz telefon kamerasini shu QR kodga tutsin yoki ilovasida “Kod bilan kirish”ni tanlab, raqamlarni yozsin.', qr: 'Xona havolasining QR kodi',
-    send: 'Havolani yuborish', copied: 'Havola nusxalandi', inviteText: 'Chempion Chessda oʻynaymizmi? Xona kodi: {code}',
+    new: 'Yangi xona', create: 'Xona ochish', byCode: 'Kod bilan kirish', join: 'Oʻynash', entering: 'Xonaga kirish', joinD: 'Xonaning 6 raqamli kodini yozing.', code: 'Xona kodi', codeShort: 'Kod 6 ta raqamdan iborat',
+    room: 'Xona tayyor', qr: 'Xona havolasining QR kodi',
+    phone: 'Telefonda:', phoneD: 'raqibingiz kamerani shu QR kodga tutsin.', computer: 'Kompyuterda:', computerD: 'raqibingiz saytda “Onlayn oʻyin”, soʻng “Kod bilan kirish”ni bosib, shu kodni yozsin.',
+    send: 'Yuborish', copied: 'Havola nusxalandi', inviteText: 'Chempion Chessda oʻynaymizmi? Xona kodi: {code}',
     connecting: 'Serverga ulanyapmiz…', waiting: 'Raqibni kutyapmiz…', hostAway: 'Raqib hozir ilovada emas, kutyapmiz…',
     beginW: 'Siz oqlarda.', beginB: 'Siz qoralarda.', stakes: 'Yutuq {win}, durang {draw}, magʻlubiyat {loss}',
     abortAsk: 'Oʻyin hali boshlanmadi. Bekor qilinsinmi?', leaveAsk: 'Oʻyindan chiqsangiz, yutqazasiz. Chiqasizmi?',
@@ -57,10 +58,20 @@ export default {
     points: 'reyting {n}', off: 'Oʻyin bekor qilindi', left: 'Xona yopildi', againAsk: '{name} yana oʻynashni taklif qilyapti', againWait: 'Javobini kutyapmiz…', againGone: 'Raqib ilovada emas', againYes: 'Raqib rozi: boshlash',
     elsewhere: 'Oʻyin boshqa oynada ochildi', here: 'Shu yerda davom etish', offline: 'Server bilan aloqa yoʻq. Birozdan keyin urinib koʻring.',
     err: {
-      signin: 'Akkauntga qaytadan kiring', net: 'Serverga ulanib boʻlmadi. Internetni tekshiring.', none: 'Bunday xona yoʻq yoki u yopilgan', own: 'Bu xonani shu akkauntning oʻzi ochgan. Raqib boshqa Google akkaunti bilan kirishi kerak.', taken: 'Bu xonada ikki kishi oʻynayapti',
+      signin: 'Akkauntga qaytadan kiring', net: 'Serverga ulanib boʻlmadi. Internetni tekshiring.', none: 'Bunday xona yoʻq yoki u yopilgan', own: 'Bu xonani shu akkauntning oʻzi ochgan. Raqib boshqa Google akkaunti bilan kirishi kerak.', crowded: 'Bu oʻyinni kuzatayotganlar juda koʻp. Birozdan keyin urinib koʻring.',
       version: 'Ilovaning yangi versiyasi chiqqan. Sahifani yangilang.', many: 'Juda koʻp xona ochdingiz. Bir soatdan keyin urinib koʻring.', google: 'Google orqali kirib boʻlmadi. Qayta urinib koʻring.',
       elsewhere: 'Xona boshqa oynada ochildi', server: 'Serverda xato. Birozdan keyin urinib koʻring.',
     },
+  },
+
+  // Looking at a game between two others
+  watch: {
+    title: 'Kuzatish', own: 'Variantingiz', over: 'Oʻyin tugadi', now: 'Jonli', live: 'Jonliga qaytish', back: 'Oʻyinga qaytish', new: 'Yangi oʻyin',
+    wait: 'Oʻyin hali boshlanmadi. Boshlanishi bilan yurishlar shu yerda oʻzi chiqadi.', ended: '{result}: {reason}.', next: 'Yangi oʻyin boshlandi', last: 'Oldingisining tahlili',
+    count: 'Oʻyinni {n} kishi kuzatyapti', call: 'Kuzatuvchi taklif qilish', same: 'Oʻyinni kuzatmoqchi boʻlganlar ham shu kod bilan kiradi.',
+    phoneD: 'kamerani shu QR kodga tuting.', computerD: 'saytda “Onlayn oʻyin”, soʻng kuzatishni tanlab, shu kodni yozing.', inviteText: 'Chempion Chessda oʻyinni jonli kuzating. Kod: {code}',
+    join: 'Kuzatish', codeD: 'Xonaning 6 raqamli kodini yozing. Kuzatish uchun akkaunt kerak emas.', noAccount: 'Akkauntsiz faqat kuzatish',
+    taken: 'Bu xonada ikki kishi oʻynayapti. Siz kuzatuvchi boʻldingiz.', player: 'Bu oʻyinda oʻzingiz oʻynayapsiz, uni kuzatib boʻlmaydi.', enter: 'Oʻyinga kirish',
   },
 
   des: {
@@ -85,7 +96,8 @@ export default {
     accuracy: 'Aniqlik', rating: 'Oʻyin darajasi', ratingNote: 'Shu oʻyindagi yurishlarga qarab, taxminiy', opening: 'Debyut', middle: 'Mittelshpil', end: 'Endshpil', phases: 'Bosqichlar', phaseNote: '“–”: bosqich boʻlmagan yoki oʻyin ungacha hal boʻlgan',
     best: 'Eng yaxshisi', line: 'Davomi', retry: 'Qayta urinish', next: 'Keyingi muhim yurish', finish: 'Hisobot',
     retryAsk: 'Yaxshiroq yurishni toping', retryOk: 'Toʻgʻri! {san} eng yaxshi yurish.', retryGood: '{san} ham yaxshi yurish.', retryNo: '{san} emas. Yana urinib koʻring.', checking: 'Tekshirilyapti…', give: 'Javobni koʻrsat',
-    fail: 'Tahlil toʻxtab qoldi. Qayta urinib koʻring.', again: 'Qayta tahlil',
+    fail: 'Tahlil toʻxtab qoldi. Qayta urinib koʻring.', again: 'Qayta tahlil', go: 'Shundan davom etish',
+    hint: 'Donani istalgancha yurib koʻring: “shunday yursam-chi?” degan savolga tahlil javob beradi.',
     summary: {
       draw: 'Teng kurash boʻldi. Muhim lahzalarni birga koʻrib chiqamiz.',
       clean: 'Juda aniq oʻyin! {name} deyarli xato qilmadi.',

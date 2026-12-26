@@ -4,6 +4,7 @@ import { toWhite } from '../core/eval-math.js';
 
 const vendor = path => new URL('../../vendor/' + path, import.meta.url).href;
 const sf19 = { url: vendor('stockfish-19/stockfish-19-lite-single.js'), needs: 'simd' };
+const sf19many = { url: vendor('stockfish-19/stockfish-19-lite.js'), needs: 'threads', patience: 10000 };       // the same engine for several cores
 const sf10 = { url: vendor('stockfish/stockfish.wasm.js'), needs: 'wasm' };
 const sf10js = { url: vendor('stockfish/stockfish.js') };                    // slow, no WebAssembly needed
 const neutral = { options: { Contempt: 0 } };       // Stockfish 10 otherwise leans towards the side to move
@@ -11,6 +12,8 @@ const neutral = { options: { Contempt: 0 } };       // Stockfish 10 otherwise le
 /** Builds in order of preference: the first one this browser can run is used. */
 export const ANALYST = [sf19, { ...sf10, ...neutral }, { ...sf10js, ...neutral }];
 export const PLAYER = [sf10, sf10js];                                       // bot ratings were measured on this engine
+/** Looks at one position as deeply as the device can: several cores work together where the page is allowed to use them (see sw.js). */
+export const thinker = ({ threads, hash }) => [{ ...sf19many, options: { Threads: threads, Hash: hash } }, { ...sf19, options: { Hash: hash } }, ...ANALYST.slice(1)];
 
 const PROBE = {
   wasm: [0, 97, 115, 109, 1, 0, 0, 0],
@@ -19,6 +22,7 @@ const PROBE = {
 /** False in old browsers and where the site's security policy forbids WebAssembly. */
 function supported(need) {
   if (!need) return true;
+  if (need === 'threads') return !!globalThis.crossOriginIsolated && supported('simd');
   try { return !!new WebAssembly.Module(Uint8Array.from(PROBE[need])); } catch { return false; }
 }
 const spawnWorker = url => new Worker(url);
@@ -27,30 +31,35 @@ export class Engine {
   #busy = Promise.resolve();
   #job = null;
   #opts = {};
+  #cancel = null;                 // ends a start that is still going on
   constructor(builds = ANALYST, spawn = spawnWorker) { this.builds = builds; this.spawn = spawn; }
 
   ready() { return this.starting ??= this.#start().catch(e => { this.starting = undefined; throw e; }); }
   async #start() {
+    const able = this.builds.filter(b => supported(b.needs));
     let error;
-    for (const build of this.builds.filter(b => supported(b.needs))) {
-      try { return await this.#boot(build); } catch (e) { error = e; }
+    for (const [i, build] of able.entries()) {
+      try { await this.#boot(build); this.builds = able.slice(i); return this; } catch (e) { error = e; }        // next time, start with the one that works
+      if (error.message === 'quit') break;
     }
     throw error;
   }
-  #boot({ url, options = {} }) {
+  #boot({ url, options = {}, patience = 25000 }) {
     return new Promise((resolve, reject) => {
       const w = this.spawn(url);
       const fail = e => { clearTimeout(timer); w.terminate(); reject(e instanceof Error ? e : new Error('engine failed')); };
-      const timer = setTimeout(() => fail(new Error('engine timeout')), 25000);
+      const timer = setTimeout(() => fail(new Error('engine timeout')), patience);
+      this.#cancel = () => fail(new Error('quit'));
       w.onerror = fail;
       w.onmessage = ({ data }) => {
-        if (data !== 'uciok') return;
+        if (data === 'uciok') { for (const [k, v] of Object.entries(options)) w.postMessage(`setoption name ${k} value ${v}`); w.postMessage('isready'); }
+        if (data !== 'readyok') return;               // the memory and the helpers that the options ask for are there
         clearTimeout(timer);
+        this.#cancel = null;
         this.worker = w;
         w.onmessage = e => this.#line(String(e.data));
         w.onerror = e => console.error('engine', e.message);
-        for (const [k, v] of Object.entries(options)) this.#option(k, v);
-        resolve(this);
+        resolve();
       };
       w.postMessage('uci');
     });
@@ -103,7 +112,7 @@ export class Engine {
     this.starting = undefined;
     job?.resolve({ lines: job.lines, depth: job.depth, best: null, aborted: true });
   }
-  quit() { clearTimeout(this.#job?.timer); this.#restart(); }
+  quit() { clearTimeout(this.#job?.timer); this.#cancel?.(); this.#cancel = null; this.#restart(); }
 
   /** Lines arrive in groups, best first. Only whole, exact groups count, so two lines never mix different searches. */
   #commit(job) {
@@ -112,7 +121,7 @@ export class Engine {
     job.lines = g;
     job.depth = g[0].depth;
     job.group = null;
-    if (!job.aborted) job.req.onInfo?.({ lines: job.lines, depth: job.depth });
+    if (!job.aborted) job.req.onInfo?.({ lines: job.lines, depth: job.depth, nodes: g.nodes });
   }
   #line(s) {
     const job = this.#job;
@@ -124,6 +133,7 @@ export class Engine {
       if (n === 1) { this.#commit(job); job.group = []; }
       if (!job.group) return;
       if (m[5].includes('bound')) job.group.rough = true;
+      job.group.nodes = +/ nodes (\d+)/.exec(m[5])?.[1] || 0;
       const score = toWhite(m[3] === 'cp' ? { cp: +m[4] } : { mate: +m[4] }, job.req.turn);
       job.group.push({ score, pv: m[6].trim().split(' '), depth: +m[1] });
       if (n === (job.req.multipv ?? 1)) this.#commit(job);

@@ -106,7 +106,7 @@
     --fr: min(100cqw, 100cqh - 2 * var(--bar) - var(--ev) - 3 * var(--gap) - var(--rest)); }
   .no-coords .table { --rl: 0px; --rt: 0px; }
   .stage:has(.review-pane) .table { --bar: 34px; --rest: 226px; }
-  .stage:has(.live-pane) .table { --rest: 258px; }
+  .stage:has(.live-pane) .table { --rest: 258px; } .stage:has(.own-pane) .table { --rest: 250px; }
   .stage:has(.ask:not([hidden])) .table { --rest: 190px; }
   .stage:has(.report) .table { display: none; }
   .mid { flex-direction: column; align-items: center; gap: var(--gap); }
@@ -135,6 +135,7 @@
 /* short phones: in review the names give way to the board */
 @container (max-width: 859px) and (min-aspect-ratio: 6/11) and (max-aspect-ratio: 5/4) {
   .stage:has(.review-pane) .table { --bar: 0px; --gap: 3px; } .stage:has(.review-pane) .pbar { display: none; }
+  .stage:has(.watch-pane) .table { --bar: 32px; --rest: 226px; } .stage:has(.watch-pane) .pbar { display: flex; }        /* who plays and how much time is left matters here */
 }
 
 /* phone held sideways */

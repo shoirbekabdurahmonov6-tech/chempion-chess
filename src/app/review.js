@@ -3,21 +3,21 @@ import { GameSession } from '../game/session.js';
 import { parsePlacement, findKing, other, rankOf } from '../core/board-map.js';
 import { openingAt } from '../core/openings.js';
 import { evaluateGame, buildReport, keyMoments } from '../review/analyze.js';
-import { evaluate, scoreOf, EVAL_VERSION } from '../engine/evaluate.js';
+import { evaluate, scoreOf, recall, remember, EVAL_VERSION } from '../engine/evaluate.js';
 import { CLASSES, BAD } from '../review/classify.js';
 import { explain } from '../review/coach.js';
 import { winFor } from '../core/eval-math.js';
 import { engines } from '../engine/service.js';
-import { settings } from '../storage/settings.js';
+import { settings, read, write } from '../storage/settings.js';
 import { db } from '../storage/db.js';
-import { h, button, iconButton } from '../ui/dom.js';
+import { h, button, iconButton, toast } from '../ui/dom.js';
 import { MoveList } from '../ui/movelist.js';
 import { Graph } from '../ui/graph.js';
 import { sound } from '../ui/sound.js';
 import { t } from '../i18n/index.js';
 import { drawTrays } from './play.js';
 
-const BEST = '#5fb04a';
+const BEST = '#5fb04a', HINT = 'ccuz.hint.whatif';
 const arrow = (uci, color = BEST) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), color });
 const kindIcon = k => h('i', { class: 'k', style: { background: CLASSES[k].color } }, CLASSES[k].icon);
 const pct = v => (v == null ? '–' : v.toFixed(1));
@@ -39,7 +39,6 @@ export class ReviewController {
 
   async open(saved) {
     this.close();
-    this.active = true;
     this.saved = saved;
     this.game = GameSession.fromJSON({ ...saved, timeControl: null });
     this.game.reason = saved.reason;
@@ -47,14 +46,19 @@ export class ReviewController {
     this.retry = null;
     this.ply = this.game.moves.length;
     this.kinds = null;
-    const { board, panel } = this.ui, { players } = this.game;
+    const { players } = this.game;
     // Games saved before the player's own rating was asked for.
     if (!saved.imported) for (const c of ['w', 'b']) if (players[c].type === 'human' && players[other(c)].type === 'bot') players[c].elo ??= settings.get('myElo');
-    board.hooks = { canPick: s => this.#canPick(s), targets: s => this.trial.legalFrom(s), onMove: (a, b) => this.#try(a, b), onCancel() {} };
-    this.orient(players.w.type === 'human' ? 'w' : 'b');
-    panel.replaceChildren(this.panel);
+    this.#enter(players.w.type === 'human' ? 'w' : 'b');
     this.#draw(false);
     await this.#analyse();
+  }
+  /** Takes over the board and the panel. */
+  #enter(side) {
+    this.active = true;
+    this.ui.board.hooks = { canPick: s => this.#canPick(s), targets: s => this.#targets(s), onMove: (a, b) => (this.retry ? this.#try(a, b) : this.#own(a, b)), onCancel() {} };
+    this.orient(side);
+    this.ui.panel.replaceChildren(this.panel);
   }
   close() {
     this.active = false;
@@ -89,6 +93,7 @@ export class ReviewController {
       const report = await buildReport(this.game, evals);
       if (ctl.signal.aborted) return;
       this.evals = report.evals;
+      evals.forEach((e, i) => recall(this.game, i, level) ?? remember(this.game, i, level, e));       // saved ones too, for own moves later
       this.report = report;
       this.kinds = report.moves.map(m => m.kind);
       this.moments = keyMoments(report);
@@ -140,7 +145,11 @@ export class ReviewController {
   }
 
   // --- walk-through -------------------------------------------------------
-  walk() { this.mode = 'walk'; this.goto(this.moments[0] ?? 1); }
+  walk() {
+    this.mode = 'walk';
+    this.goto(this.moments[0] ?? 1);
+    if (!read(HINT)) { write(HINT, 1); toast(t('rev.hint'), 9000); }
+  }
   nextMoment() {
     const n = this.moments.find(p => p > this.ply);
     if (n) this.goto(n); else { this.ply = this.game.moves.length; this.showReport(); }
@@ -166,7 +175,7 @@ export class ReviewController {
     else text.textContent = t('rev.summary.plain');
     const act = (label, on, fn) => { const b = button(label, fn); b.disabled = !on; return b; };
     this.actions.replaceChildren(
-      act(t('rev.best'), r && !r.isBest && r.best, () => this.ui.board.setArrows([arrow(r.best)])),
+      act(t('rev.best'), r && !r.isBest && r.best, () => this.#explore(this.ply - 1, r.best)),
       act(t('rev.line'), r?.line.length > 1, () => this.#playLine(m.before, r.line)),
       act(t('rev.retry'), bad, () => this.#startRetry()));
     const more = this.moments.some(p => p > this.ply);
@@ -188,6 +197,7 @@ export class ReviewController {
   /** Shows the engine's line on the board, then returns to the game. */
   #playLine(fen, line) {
     clearInterval(this.player);
+    this.showing = true;
     const g = new GameSession({ players: this.game.players, startFen: fen });
     let i = 0;
     this.ui.board.setPosition(parsePlacement(fen), {});
@@ -202,6 +212,26 @@ export class ReviewController {
       this.ui.board.setPosition(parsePlacement(g.fen), {});
       this.ui.board.setMarks({ last: [m.from, m.to], tint: BEST });
     }, 750);
+  }
+
+  // --- own moves: "what if?" ----------------------------------------------
+  /** Where a move of the piece on this square belongs: the side to move goes on from here, the other one plays something else instead of its last move. */
+  #origin(s) {
+    const { ply } = this, fen = this.game.fenAt(ply), piece = parsePlacement(fen).get(s), m = this.game.moves[ply - 1];
+    if (!piece) return null;
+    return piece[0] === fen.split(' ')[1] ? { ply, from: s } : m ? { ply: ply - 1, from: s === m.to ? m.from : s } : null;
+  }
+  #at(ply) { return new GameSession({ players: this.game.players, startFen: this.game.fenAt(ply) }); }
+  #own(a, b) {
+    const { ply, from } = this.#origin(a), g = this.#at(ply), at = this.ply, go = (p = '') => this.#explore(ply, from + b + p);
+    if (g.needsPromotion(from, b)) this.ui.board.askPromotion(g.turn, b).then(p => { if (this.active && this.ply === at) p ? go(p) : this.#draw(); }); else go();
+  }
+  /** Plays `uci` instead of what was played after `ply` moves and leaves the game from there. The way back leads to where the review was. */
+  #explore(ply, uci) {
+    if (this.game.moves[ply]?.uci === uci) { this.goto(ply + 1); return; }
+    const from = this.ply;
+    this.close();
+    this.app.whatif.open(this.game, this.side, ply, uci, (to = from) => { this.#enter(this.app.whatif.side); this.goto(to); });
   }
 
   // --- retry --------------------------------------------------------------
@@ -225,8 +255,13 @@ export class ReviewController {
   }
   #endRetry() { this.retry = null; this.trial = null; }
   #canPick(s) {
-    if (!this.retry || this.trial.moves.length) return null;
-    return this.trial.virtualBoard.get(s)?.[0] === this.trial.turn ? 'move' : null;
+    if (!this.retry) return this.report && !this.showing && this.#origin(s) ? 'move' : null;
+    return !this.trial.moves.length && this.trial.virtualBoard.get(s)?.[0] === this.trial.turn ? 'move' : null;
+  }
+  #targets(s) {
+    if (this.retry) return this.trial.legalFrom(s);
+    const { ply, from } = this.#origin(s);
+    return this.#at(ply).legalFrom(from);
   }
   async #try(from, to) {
     const m0 = this.retry, r = this.report.moves[this.ply - 1], g = this.trial;
@@ -247,13 +282,14 @@ export class ReviewController {
     sound.play(ok ? 'good' : 'bad');
     this.ui.board.setMarks({ last: [from, to], tint: CLASSES[kind].color, badge: { square: to, ...CLASSES[kind] } });
     this.text.replaceChildren(t(kind === 'best' ? 'rev.retryOk' : ok ? 'rev.retryGood' : 'rev.retryNo', { san: m.san }));
-    if (ok) { this.actions.replaceChildren(); return; }
+    if (ok) { this.actions.replaceChildren(button(t('rev.go'), () => this.#explore(this.ply - 1, m.uci), 'primary')); return; }
     setTimeout(() => { if (this.retry === m0) { this.trial = new GameSession({ players: this.game.players, startFen: m0.before }); this.#trialPosition(); } }, 900);
   }
 
   // --- drawing ------------------------------------------------------------
   #draw(animate = true) {
     if (!this.active) return;
+    this.showing = false;
     const g = this.game, { board, evalBar } = this.ui, m = g.moves[this.ply - 1], fen = g.fenAt(this.ply), map = parsePlacement(fen);
     const r = this.report?.moves[this.ply - 1];
     board.setPosition(map, { animate: animate && settings.get('anim') });

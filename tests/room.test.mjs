@@ -1,9 +1,11 @@
-// A device's end of an online game (net/room.js) against the real referee, with a made-up network between them.
+// The devices' ends of an online game (net/room.js, net/watch.js) against the real referee, with a made-up network between them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../src/net/room.js';
+import { Watch } from '../src/net/watch.js';
 import { GameSession } from '../src/game/session.js';
 import { Referee } from '../server/referee.js';
+import { HERE } from '../src/net/config.js';
 
 const PEOPLE = { a: { id: 'a', name: 'Ali', elo: 1200 }, b: { id: 'b', name: 'Vali', elo: 1290 } };
 const until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await new Promise(r => setTimeout(r, 5)); } assert.fail('timeout: ' + (what ?? f)); };
@@ -11,7 +13,9 @@ const until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) retu
 /** What server/room.js does, in memory. The token is the player's id; `net.down` cuts the lines. */
 function network(terms = { time: { base: 60000, inc: 0 }, rated: true, color: 'w' }) {
   const ref = Referee.open('123456', PEOPLE.a, terms, Date.now()), net = { ref, lines: new Map(), down: false, deaf: false, log: [] };
-  const tell = () => { for (const [id, ws] of net.lines) ws.say(ref.view(id, Date.now(), () => null)); };
+  const watchers = new Set(), outside = () => ({ ...ref.watch(Date.now()), watchers: watchers.size });
+  const tell = () => { for (const [id, ws] of net.lines) ws.say({ ...ref.view(id, Date.now(), () => null), watchers: watchers.size }); for (const ws of watchers) ws.say(outside()); };
+  net.watchers = watchers;
   net.tell = tell;
   net.cut = id => { const ws = net.lines.get(id); net.lines.delete(id); ws.readyState = 3; ws.onclose?.({ code: 1006 }); };
   net.Socket = class {
@@ -20,6 +24,7 @@ function network(terms = { time: { base: 60000, inc: 0 }, rated: true, color: 'w
       this.id = id;
       setTimeout(() => {
         if (net.down) { this.onclose?.({ code: 1006 }); return; }
+        if (url.includes('&watch')) { this.readyState = 1; watchers.add(this); tell(); return; }
         const why = ref.join(PEOPLE[id], Date.now(), url.includes('guest'));
         this.readyState = 1;
         if (why) { this.say({ t: 'no', why }); return; }
@@ -30,6 +35,7 @@ function network(terms = { time: { base: 60000, inc: 0 }, rated: true, color: 'w
     }
     say(m) { const data = JSON.stringify(m); setTimeout(() => this.onmessage?.({ data })); }
     send(text) {
+      if (text === HERE) { net.log.push(['watch', 'here']); this.say(JSON.parse(HERE)); return; }
       const m = JSON.parse(text), c = ref.color(this.id), now = Date.now();
       net.log.push([this.id, m.t]);
       if (m.t === 'move' && (net.deaf || !ref.move(c, m.n, m.uci, m.ms, now))) this.say({ t: 'bad', n: m.n });
@@ -38,7 +44,7 @@ function network(terms = { time: { base: 60000, inc: 0 }, rated: true, color: 'w
       if (m.t === 'out') ref.out(c, m.on, now, m.early);
       tell();
     }
-    close() { this.readyState = 3; if (net.lines.get(this.id) === this) net.lines.delete(this.id); }
+    close() { this.readyState = 3; if (watchers.delete(this)) tell(); if (net.lines.get(this.id) === this) net.lines.delete(this.id); }
   };
   return net;
 }
@@ -122,6 +128,30 @@ test('another game in the same room has the colours swapped', async t => {
   assert.deepEqual([a.color, b.color], ['b', 'w']);
   a.setOut(true);
   await until(() => b.rivalOut && b.session.players.b.out?.n === 1);
+});
+test('a spectator without an account follows the game, also after a lost line', async t => {
+  const net = network(), early = new Watch({ code: '123456', Socket: net.Socket, server: 'https://example.test' }), seen = [];
+  t.after(() => early.close());
+  await until(() => early.online);
+  assert.equal(early.game, null);                                 // nobody plays yet
+  const [a, b] = await begin(t, net);
+  early.on('change', () => seen.push(early.game.uci));
+  go(a, 'e2e4');
+  await until(() => early.game.uci === 'e2e4');
+  assert.deepEqual([early.game.seats.w.name, early.watchers], ['Ali', 1]);
+  await until(() => a.watchers === 1 && b.watchers === 1);         // the players know
+  const [ws] = net.watchers;
+  net.watchers.delete(ws);
+  ws.readyState = 3;
+  ws.onclose({ code: 1006 });
+  assert.equal(early.online, false);
+  go(b, 'e7e5');
+  await until(() => early.online && early.game.uci === 'e2e4 e7e5');
+  assert.ok(early.look());
+  await until(() => net.log.some(([, m]) => m === 'here'));
+  assert.equal(net.log.filter(([who]) => who === undefined).length, 0);        // a spectator says nothing else
+  early.close();
+  await until(() => a.watchers === 0);
 });
 test('one account cannot be both players', async () => {
   const net = network(), a = enter(net, 'a', { guest: true });

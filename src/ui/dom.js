@@ -22,6 +22,7 @@ const I = {
   menu: 'M4 7h16M4 12h16M4 17h16', flag: 'M6 21V4M6 4h12l-3 4 3 4H6', equal: 'M5 9h14M5 15h14', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   plus: 'M12 5v14M5 12h14', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', text: 'M5 4h14v16H5zM9 9h6M9 13h6',
   people: 'M9 11.5a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM2.5 20c0-3.7 2.8-5.8 6.5-5.8s6.5 2.1 6.5 5.8M16 4.4a3.7 3.7 0 0 1 0 6.8M18 14.7c2.2.8 3.5 2.6 3.5 5.3', exit: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  eye: 'M2.5 12S6 5.5 12 5.5s9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 export function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

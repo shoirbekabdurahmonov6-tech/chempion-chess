@@ -1,16 +1,20 @@
-// A room on the server (Durable Object): holds the two connections and lets the referee decide.
-// Between messages it sleeps and costs nothing; connections stay open meanwhile.
+// A room on the server (Durable Object): holds the connections of the two players and of those who
+// watch, and lets the referee decide. Between messages it sleeps and costs nothing; connections stay open meanwhile.
 import { DurableObject } from 'cloudflare:workers';
 import { Referee } from './referee.js';
+import { HERE } from '../src/net/config.js';
 
 const SILENT = 25000;            // devices report every 10 seconds; no word for this long means the line is dead
 const FLOOD = 60;                // messages in 10 seconds that nobody needs
 const RETRY = 5000;
+const WATCHERS = 100;            // spectators in one room
+const WATCH = 'watch';           // their mark; players' connections are marked with their id
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.woke = Date.now();
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(HERE, HERE));
     ctx.blockConcurrencyWhile(async () => {
       const d = await ctx.storage.get('room');
       if (d) this.ref = new Referee(d);
@@ -28,15 +32,21 @@ export class Room extends DurableObject {
     return true;
   }
 
-  /** A player's connection. The front door (index.js) has already checked who they are. */
+  /** Somebody connects. The front door (index.js) has already checked who they are; a spectator may be nobody in particular. */
   async fetch(request) {
-    const player = JSON.parse(decodeURIComponent(request.headers.get('x-player'))), now = Date.now();
+    const { searchParams: ask } = new URL(request.url), who = request.headers.get('x-player'), now = Date.now();
+    const player = who && JSON.parse(decodeURIComponent(who)), watch = ask.has('watch');
     const [client, server] = Object.values(new WebSocketPair());
-    const why = !this.ref || now >= this.ref.expires ? 'none' : this.ref.join(player, now, new URL(request.url).searchParams.has('guest'));
+    const why = !this.ref || now >= this.ref.expires ? 'none' : !watch ? this.ref.join(player, now, ask.has('guest'))
+      : player && this.ref.d.people.some(p => p?.id === player.id) ? 'player' : this.#watchers(now).length >= WATCHERS ? 'crowded' : null;
     if (why) {
       server.accept();
       server.send(JSON.stringify({ t: 'no', why }));
       server.close(4000, why);
+    } else if (watch) {
+      this.ctx.acceptWebSocket(server, [WATCH]);
+      server.serializeAttachment({ watch, seen: now, from: now, n: 0 });
+      this.#tell(now);
     } else {
       for (const ws of this.ctx.getWebSockets(player.id)) { ws.serializeAttachment(null); ws.close(4001, 'elsewhere'); }
       this.ctx.acceptWebSocket(server, [player.id]);
@@ -58,6 +68,7 @@ export class Room extends DurableObject {
     let m;
     try { m = JSON.parse(text); } catch { return; }
     if (!ref || !m) return;
+    if (who.watch) { this.#send(ws, this.#outside(now)); return; }
     ref.tick(now);
     const c = ref.color(who.id);
     switch (m.t) {
@@ -71,12 +82,14 @@ export class Room extends DurableObject {
       case 'leave': ref.leave(who.id, now); break;
     }
     if (ref.changed) await this.#done(now);
-    else this.#send(ws, ref.view(who.id, now, x => this.#away(x, now)));
+    else this.#send(ws, this.#view(who.id, now));
   }
   async webSocketClose(ws, code) {
     const who = ws.deserializeAttachment(), now = Date.now();
     try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch { /* already closed */ }
-    if (!who || !this.ref || this.ctx.getWebSockets(who.id).some(x => x !== ws && x.readyState === 1)) return;
+    if (!who || !this.ref) return;
+    if (who.watch) { this.#tell(now); return; }
+    if (this.ctx.getWebSockets(who.id).some(x => x !== ws && x.readyState === 1)) return;
     this.ref.lost(who.id, now);
     await this.#done(now);
   }
@@ -104,6 +117,25 @@ export class Room extends DurableObject {
     return lost == null ? out : out == null ? lost : Math.min(lost, out);
   }
 
+  /** The connections of those who watch and have given a sign of life lately. */
+  #watchers(now) {
+    return this.ctx.getWebSockets(WATCH).filter(ws => ws.readyState === 1
+      && now - Math.max(ws.deserializeAttachment()?.seen ?? 0, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0) < SILENT);
+  }
+
+  // --- what everybody is told ------------------------------------------------------
+  #view(id, now) { return { ...this.ref.view(id, now, x => this.#away(x, now)), watchers: this.#watchers(now).length }; }
+  /** What the spectators see. */
+  #outside(now) { return { ...this.ref.watch(now), watchers: this.#watchers(now).length }; }
+  #tell(now) {
+    for (const p of this.ref.d.people) {
+      const ws = p && this.#line(p.id);
+      if (ws) this.#send(ws, this.#view(p.id, now));
+    }
+    const out = this.#outside(now);
+    for (const ws of this.ctx.getWebSockets(WATCH)) this.#send(ws, out);
+  }
+
   // --- after every change --------------------------------------------------------
   async #done(now) {
     const { ref } = this;
@@ -115,10 +147,7 @@ export class Room extends DurableObject {
     const due = Math.min(ref.deadline ?? Infinity, ref.expires, ref.game?.end && !ref.game.settled ? Date.now() + RETRY : Infinity);
     // An alarm that rings too early does no harm: it finds nothing to do and is set again. That saves most of the writes.
     if (this.alarmAt == null || due < this.alarmAt) { this.alarmAt = due; await this.ctx.storage.setAlarm(due); }
-    for (const p of ref.d.people) {
-      const ws = p && this.#line(p.id);
-      if (ws) this.#send(ws, ref.view(p.id, Date.now(), x => this.#away(x, Date.now())));
-    }
+    this.#tell(Date.now());
   }
   /** Hands a finished rated game to the accounts. Repeating this is harmless: a game is booked once. */
   async #settle(ref) {
