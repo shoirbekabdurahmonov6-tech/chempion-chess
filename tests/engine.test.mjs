@@ -141,4 +141,25 @@ test('the shown move is marked before the deep search takes the cores, and the d
   assert.equal(log.filter(x => x === 'deep').length, 1);
   assert.deepEqual(depths, [14, 14, 20]);
 });
+test('a deep search gives a first mark on the way, and its end decides', async () => {
+  const g = new GameSession({ players: { w: {}, b: {} } }), seen = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  g.move({ from: 'a2', to: 'a3' });
+  const look = (cp, depth, nodes) => ({ depth, nodes, lines: [{ score: { cp }, pv: ['b1c3'], depth }] });
+  const marker = { stop() {}, analyse: async ({ moves, onInfo }) => {
+    if (moves.length < 2) return look(0, 18);
+    onInfo(look(400, 9, 1e4));                                             // too early to say
+    await wait(10); onInfo(look(180, 15, 25e4));
+    await wait(10); onInfo(look(300, 17, 5e5));                            // one early mark is enough
+    await wait(10); return look(0, 18);
+  } };
+  const live = new LiveReview(marker, { stop() {}, quit() {}, analyse: async () => ({}) });
+  live.follow(g, 1, 'deep');                                                // as in a game: the position before is known
+  await wait(100);
+  live.on('move', x => seen.push([x.entry.kind, !!x.entry.draft]));
+  g.move({ from: 'g7', to: 'g5' });
+  live.follow(g, 2, 'deep');
+  await wait(200);
+  live.stop();
+  assert.deepEqual(seen, [['mistake', true], ['excellent', false]]);
+});
 test.after(() => setTimeout(() => process.exit(), 100));

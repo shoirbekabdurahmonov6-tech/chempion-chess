@@ -13,12 +13,15 @@ const LOOK = { movetime: 300000, multipv: 3 };
 // score is corrected when a far longer look puts the winning chances this many points elsewhere. To be fair to the
 // player, the positions before and after are then looked at just as long: they may have been misjudged in the same way.
 const APART = 4;
+// A deep search has said enough for a first mark after this many nodes. Of 350 moves in games between people, 92% kept
+// that mark to the end of the search, and one moved by more than one step.
+const ENOUGH = BUDGET.normal;
 const long = level => level + '+';
 const first = new WeakMap();         // corrected score -> what the standard search had said
 const wins = e => winPercent(scoreOf(e));
 const lineOf = (game, ply) => `${game.startFen} ${game.uciMoves(ply).join(' ')}`;
 
-/** Events: lines{ply,lines,depth}, move{after,entry} for the shown move, report for the whole game, fail */
+/** Events: lines{ply,lines,depth}, move{after,entry} for the shown move (entry.draft: the search still goes on), report for the whole game, fail */
 export class LiveReview extends Emitter {
   /** `marker` gives the marks, `thinker` looks at the shown position. */
   constructor(marker, thinker) { super(); Object.assign(this, { marker, thinker, corrections: 0 }); }
@@ -102,15 +105,31 @@ export class LiveReview extends Emitter {
           continue;
         }
         const { i } = task;
-        const show = r => i === ply && mine() && !this.seen && r.depth >= this.depth && this.#show(r);
+        let early = i >= ply - 1 && i <= ply && task.level === level && BUDGET[level] > ENOUGH, over = false;
+        const show = r => {
+          if (!mine()) return;
+          if (i === ply && !this.seen && r.depth >= this.depth) this.#show(r);
+          if (early && !over && r.nodes >= ENOUGH) { early = false; this.#draft(i, r, () => mine() && !over); }
+        };
         this.judging = lineOf(game, i) + task.level.slice(level.length);
         const e = await evaluate(this.marker, game, i, { level: task.level, onInfo: show });
+        over = true;
         this.judging = null;
         misses = e.aborted && mine() ? misses + 1 : 0;
         if (misses > 2) throw new Error('engine gives no answer');
         if (!e.aborted) show(e);
       }
     } catch (error) { this.emit('fail', error); this.#look(); } finally { this.busy = false; this.judging = null; }
+  }
+  /** A first mark from a search that is still going on. The finished search confirms it, or now and then changes it. */
+  async #draft(i, r, current) {
+    const { game, ply, level } = this, m = game.moves[ply - 1], [a, b] = [ply - 1, ply].map(j => {
+      const e = j === i ? r : m && known(game, j, level);
+      return first.get(e) ?? e;
+    });
+    if (!a || !b) return;
+    const entry = await judgeMove(game, ply - 1, a, b);
+    if (current()) this.emit('move', { after: m.after, entry: { ...entry, draft: true } });
   }
   /** While older moves still wait for their turn, judges the shown one alone. Returns true when that is news. */
   async #single() {

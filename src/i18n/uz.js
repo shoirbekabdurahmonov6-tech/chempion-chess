@@ -85,7 +85,7 @@ export default {
   arch: { empty: 'Hali tugagan oʻyin yoʻq. Birinchi oʻyiningiz shu yerda saqlanadi.', open: 'Tahlil', pgn: 'PGN nusxalash', copied: 'PGN nusxalandi', copyFail: 'Nusxalab boʻlmadi', moves: '{n} yurish', pgnHelp: 'Istalgan saytdagi (chess.com, lichess) oʻyin PGN matnini qoʻying va bepul tahlil qiling.', pgnBad: 'PGN oʻqilmadi. Matnni toʻliq nusxalaganingizni tekshiring.', analyse: 'Tahlil qilish' },
 
   live: {
-    title: 'Jonli tahlil', hello: 'Taxtadagi yurishlarni shu yerda takrorlang. Har bir yurish darhol baholanadi.', checking: '{san}: tekshirilyapti…',
+    title: 'Jonli tahlil', hello: 'Taxtadagi yurishlarni shu yerda takrorlang. Har bir yurish darhol baholanadi.', checking: '{san}: tekshirilyapti…', draft: '(aniqlashtirilyapti…)',
     depth: 'chuqurlik {n}', playLine: 'Shu yurishni kiritish', undo: 'Oxirgi yurishni oʻchirish', end: 'Tugatish',
     replaced: 'Yurish almashtirildi, keyingi {n} ta yurish oʻchdi', restore: 'Qaytarish',
     finish: 'Oʻyinni tugatish', result: 'Oʻyin qanday tugadi?', noResult: 'Natijasiz', discard: 'Oʻchirib, yangidan boshlash',
