@@ -2,6 +2,7 @@
 import { Chess } from '../../vendor/chess.js';
 import { evaluate, scoreOf } from '../engine/evaluate.js';
 import { classify, CLASSES } from './classify.js';
+import { gameRating } from './rating.js';
 import { winPercent, winFor, gameAccuracy } from '../core/eval-math.js';
 import { loadOpenings, isBook, openingOf } from '../core/openings.js';
 
@@ -51,17 +52,6 @@ export function phases(moves) {
   return { middle: Math.min(middle, end), end };
 }
 
-/** Rough strength of play in this one game, from accuracy. An estimate, not a real rating. */
-export function performance(accuracy, moveCount) {
-  if (accuracy == null || moveCount < 5) return null;
-  // Median accuracy of our own bots at each level, from 36 games they played against themselves.
-  const pts = [[35, 200], [49, 400], [59, 700], [67, 1000], [72, 1300], [76, 1600], [81, 1900], [87, 2200], [92, 2500], [97, 3000], [100, 3200]];
-  let i = pts.findIndex(([a]) => accuracy <= a);
-  if (i === 0) return 200;
-  const [a0, r0] = pts[i - 1], [a1, r1] = pts[i];
-  return Math.round((r0 + (r1 - r0) * (accuracy - a0) / (a1 - a0)) / 50) * 50;
-}
-
 /** The verdict on one move, from the evaluations before (`a`) and after (`b`) it. */
 function judge(game, i, a, b, inBook, prevLoss) {
   const move = game.moves[i], line = a.lines[0]?.pv ?? [];
@@ -98,9 +88,9 @@ export async function buildReport(game, raw) {
   const { middle, end } = phases(game.moves);
   const part = (a, b) => (b > a ? gameAccuracy(wins.slice(a, b + 1), losses.slice(a, b), (a % 2 === 0) === (first === 'w') ? 'w' : 'b') : { w: null, b: null });
   const phase = { opening: part(0, middle), middle: part(middle, end), end: part(end, moves.length) };
-  const per = c => moves.filter(m => m.color === c).length;
+  const { players } = game;
   return { moves, path: game.moves.map(m => m.after), evals, wins, counts, accuracy, phase,
-    rating: { w: performance(accuracy.w, per('w')), b: performance(accuracy.b, per('b')) },
+    rating: { w: gameRating(moves, 'w', players.w), b: gameRating(moves, 'b', players.b) },
     opening: openingOf(game.moves) };
 }
 

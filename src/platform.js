@@ -32,6 +32,10 @@ export async function registerOffline(onUpdate) {
   } catch (e) { console.warn('offline copy unavailable', e); }
 }
 
+/** Full screen, where the browser allows it (not on iPhone). */
+export const canFullscreen = () => !!document.fullscreenEnabled;
+export const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+
 let promptEvent = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvent = e; });
 addEventListener('appinstalled', () => { promptEvent = null; });

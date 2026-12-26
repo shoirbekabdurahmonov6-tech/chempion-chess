@@ -4,6 +4,7 @@ export default {
   turnW: 'Oqlar yurishi', turnB: 'Qoralar yurishi', yourTurn: 'Sizning yurishingiz', thinking: '{name} oʻylayapti…',
   resign: 'Taslim', draw: 'Durang', menu: 'Menyu', settings: 'Sozlamalar', designs: 'Dizaynlar', close: 'Yopish', cancel: 'Bekor qilish', yes: 'Ha', save: 'Saqlash', remove: 'Oʻchirish',
   undo: 'Yurishni qaytarish', hint: 'Maslahat', flip: 'Taxtani aylantirish', first: 'Boshiga', prev: 'Oldingi yurish', next: 'Keyingi yurish', last: 'Oxiriga',
+  full: 'Toʻliq ekran', short: { undo: 'Qaytarish', prev: 'Orqaga', next: 'Oldinga', flip: 'Aylantirish', design: 'Dizayn', full: 'Toʻliq' },
   noMoves: 'Birinchi yurishni kutyapmiz', noOpening: 'Debyut', premoveOn: 'Oldindan yurish: {n}. Bekor qilish uchun boʻsh joyni bosing',
   newGame: 'Yangi oʻyin', rematch: 'Qayta oʻynash', review: 'Oʻyin tahlili', myGames: 'Oʻyinlarim', importPgn: 'PGN tahlil qilish',
   vsBot: 'Botga qarshi', twoPlayers: 'Ikki kishi', chooseBot: 'Raqibni tanlang', side: 'Rangingiz', random: 'Tasodifiy', time: 'Vaqt', noTime: 'Cheklovsiz', start: 'Oʻyinni boshlash',
@@ -20,7 +21,8 @@ export default {
   lostTitle: 'Oʻyindan chiqqan donalar', takenTitle: 'Urib olingan donalar',
 
   set: {
-    evalBar: 'Ustunlik ustuni', evalBarD: 'Taxta yonida kim yutayotganini koʻrsatadi',
+    myElo: 'Reytingingiz', myEloD: 'Oʻyin darajasi shu reytingdan boshlab hisoblanadi',
+    evalBar: 'Ustunlik ustuni', evalBarD: 'Taxta yonida (telefonda ustida) kim yutayotganini koʻrsatadi',
     premove: 'Oldindan yurish', premoveD: 'Raqib oʻylayotganda keyingi yurishlarni navbatga qoʻying',
     dots: 'Mumkin boʻlgan yurishlar', dotsD: 'Dona tanlanganda kataklarni belgilaydi',
     autoQueen: 'Avtomatik farzin', autoQueenD: 'Piyoda oxiriga yetganda soʻramasdan farzin qoʻyadi',
@@ -52,13 +54,14 @@ export default {
 
   rev: {
     title: 'Oʻyin tahlili', working: 'Oʻyin tahlil qilinyapti', back: 'Oʻyinga qaytish', begin: 'Tahlilni boshlash', report: 'Hisobot',
-    accuracy: 'Aniqlik', rating: 'Oʻyin darajasi', ratingNote: 'Taxminiy, faqat shu oʻyin boʻyicha', opening: 'Debyut', middle: 'Mittelshpil', end: 'Endshpil', phases: 'Bosqichlar',
-    best: 'Eng yaxshisi', line: 'Davomi', retry: 'Qayta urinish', next: 'Keyingisi', finish: 'Hisobotga qaytish',
+    accuracy: 'Aniqlik', rating: 'Oʻyin darajasi', ratingNote: 'Shu oʻyindagi yurishlarga qarab, taxminiy', opening: 'Debyut', middle: 'Mittelshpil', end: 'Endshpil', phases: 'Bosqichlar',
+    best: 'Eng yaxshisi', line: 'Davomi', retry: 'Qayta urinish', next: 'Keyingi muhim yurish', finish: 'Hisobot',
     retryAsk: 'Yaxshiroq yurishni toping', retryOk: 'Toʻgʻri! {san} eng yaxshi yurish.', retryGood: '{san} ham yaxshi yurish.', retryNo: '{san} emas. Yana urinib koʻring.', checking: 'Tekshirilyapti…', give: 'Javobni koʻrsat',
     fail: 'Tahlil toʻxtab qoldi. Qayta urinib koʻring.', again: 'Qayta tahlil',
     summary: {
       draw: 'Teng kurash boʻldi. Muhim lahzalarni birga koʻrib chiqamiz.',
       clean: 'Juda aniq oʻyin! {name} deyarli xato qilmadi.',
+      cleanYou: 'Juda aniq oʻyin! Siz deyarli xato qilmadingiz.',
       swing: 'Oʻyin taqdirini {n}-yurishdagi {san} hal qildi.',
       plain: 'Muhim lahzalarni birga koʻrib chiqamiz.',
     },

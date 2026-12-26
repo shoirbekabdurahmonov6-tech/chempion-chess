@@ -5,7 +5,7 @@ const KEY = 'ccuz.settings';
 const DEFAULTS = {
   lang: 'uz', theme: 'camo', pieces: null, evalBar: true, premove: true, dots: true, autoQueen: false,
   sound: true, coords: true, anim: true, tray: 'lost', level: 'normal',
-  mode: 'bot', bot: 'bekzod', color: 'w', time: '10+0',
+  myElo: 1200, mode: 'bot', bot: 'bekzod', color: 'w', time: '10+0',
 };
 export function read(key, fallback = null) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }

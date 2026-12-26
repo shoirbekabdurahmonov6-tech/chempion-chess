@@ -17,7 +17,9 @@ function choice(name, options, value, onpick, cls = '') {
 export function openMenu(app) {
   const way = installWay();
   const item = (ic, label, fn) => h('button', { type: 'button', class: 'item', onclick: () => { d.close(); fn(); } }, icon(ic), label);
+  const now = app.play.active && !app.play.session.over && app.play.session.moves.length;
   const d = dialog(t('menu'), h('div', { class: 'items' },
+    app.play.active ? h('div', { class: 'row2' }, item('flip', t('short.flip'), () => app.play.flip()), now ? item('equal', t('draw'), () => app.play.draw()) : null) : null,
     item('plus', t('newGame'), () => openNewGame(app)), item('chart', t('live.title'), () => app.openLive()),
     item('list', t('myGames'), () => openArchive(app)),
     item('text', t('importPgn'), () => openPgn(app)), item('palette', t('designs'), () => app.openDesigns()),
@@ -53,7 +55,10 @@ export function openSettings() {
   const toggle = key => h('label', { class: 'set' }, h('span', {}, h('b', {}, t('set.' + key)), h('small', {}, t(`set.${key}D`))),
     h('input', { type: 'checkbox', class: 'switch', id: 'set-' + key, checked: settings.get(key), onchange: e => settings.set(key, e.target.checked) }));
   const pick = (key, label, desc, options) => h('div', { class: 'set col' }, h('span', {}, h('b', {}, t(label)), h('small', {}, t(desc))), choice(key, options, settings.get(key), v => settings.set(key, v)));
+  const elo = h('input', { type: 'number', class: 'num', id: 'set-myElo', inputmode: 'numeric', min: 100, max: 3300, step: 50, value: String(settings.get('myElo')),
+    onchange: e => { const v = Math.round(+e.target.value); if (v >= 100 && v <= 3300) settings.set('myElo', v); e.target.value = settings.get('myElo'); } });
   dialog(t('settings'), h('div', { class: 'stack' },
+    h('label', { class: 'set' }, h('span', {}, h('b', {}, t('set.myElo')), h('small', {}, t('set.myEloD'))), elo),
     ['evalBar', 'premove', 'dots', 'autoQueen', 'sound', 'coords', 'anim'].map(toggle),
     pick('tray', 'set.tray', 'set.trayD', [['lost', t('set.trayLost')], ['taken', t('set.trayTaken')]]),
     pick('level', 'set.level', 'set.levelD', [['fast', t('set.fast')], ['normal', t('set.normal')], ['deep', t('set.deep')]]),

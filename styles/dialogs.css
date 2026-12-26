@@ -10,6 +10,7 @@
 .stack { display: flex; flex-direction: column; gap: 11px; } .stack.center { text-align: center; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .items { display: flex; flex-direction: column; gap: 7px; }
+.row2:has(> :only-child) { grid-template-columns: 1fr; }
 .item { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 14px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--btn); color: var(--btn-ink); font-size: 18px; font-weight: 600; text-align: left; }
 .item small, .set small, .card small, .add small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; line-height: 1.25; }
 .game { display: flex; align-items: center; } .res { min-width: 38px; }
@@ -43,4 +44,5 @@ textarea { width: 100%; font: 16px/1.4 ui-monospace, monospace; padding: 10px; b
 .adds { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 9px; }
 .add { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: var(--r); background: none; text-align: left; } .add .ico { width: 28px; height: 28px; color: var(--accent); }
 .field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 15px; }
+.num { width: 92px; flex: none; padding: 8px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--inset); color: var(--ink); font: inherit; font-size: 17px; font-weight: 600; text-align: center; }
 .field input { min-width: 0; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--inset); color: var(--ink); font: inherit; font-size: 17px; }

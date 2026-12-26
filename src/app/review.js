@@ -28,7 +28,13 @@ export class ReviewController {
     this.app = app;
     this.list = new MoveList(p => this.goto(p));
     this.graph = new Graph(p => this.goto(p));
+    this.actions = h('div', { class: 'advice' });
     this.panel = h('div', { class: 'pane review-pane' });
+  }
+  /** Fills the panel. `kind` tells the style sheet what is on it: 'busy', 'report' or 'walk'. */
+  #show(kind, ...parts) {
+    this.panel.className = 'pane review-pane ' + kind;
+    this.panel.replaceChildren(...parts);
   }
 
   async open(saved) {
@@ -42,6 +48,8 @@ export class ReviewController {
     this.ply = this.game.moves.length;
     this.kinds = null;
     const { board, panel } = this.ui, { players } = this.game;
+    // Games saved before the player's own rating was asked for.
+    if (!saved.imported) for (const c of ['w', 'b']) if (players[c].type === 'human' && players[other(c)].type === 'bot') players[c].elo ??= settings.get('myElo');
     board.hooks = { canPick: s => this.#canPick(s), targets: s => this.trial.legalFrom(s), onMove: (a, b) => this.#try(a, b), onCancel() {} };
     this.orient(players.w.type === 'bot' ? 'b' : 'w');
     panel.replaceChildren(this.panel);
@@ -72,7 +80,7 @@ export class ReviewController {
     try {
       if (!evals) {
         const bar = h('div', { class: 'progress' }, h('i')), num = h('b', {}, '0%');
-        this.panel.replaceChildren(this.#header(t('rev.title')), h('div', { class: 'working' }, num, h('p', {}, t('rev.working')), bar), this.#footer());
+        this.#show('busy', this.#header(), h('div', { class: 'working' }, num, h('p', {}, t('rev.working')), bar));
         pool = await engines.borrow();
         if (ctl.signal.aborted) return;
         evals = await evaluateGame(this.game, pool.list, { level, signal: ctl.signal,
@@ -91,7 +99,7 @@ export class ReviewController {
     } catch (e) {
       if (e.name === 'AbortError') return;
       console.error(e);
-      this.panel.replaceChildren(this.#header(t('rev.title')), h('p', { class: 'coach-text' }, t('rev.fail')), button(t('rev.again'), () => this.#analyse(), 'primary'), this.#footer());
+      this.#show('busy', this.#header(), h('p', { class: 'coach-text' }, t('rev.fail')), button(t('rev.again'), () => this.#analyse(), 'primary'));
     } finally { pool?.release(); }
   }
 
@@ -103,23 +111,21 @@ export class ReviewController {
     const cell = (v, cls) => h('div', { class: 'cell ' + (cls ?? '') }, v);
     const row = (label, w, b, cls = '') => h('div', { class: 'r3 ' + cls }, h('span', { class: 'lab' }, label), w, b);
     const phaseCell = v => cell(v == null ? '–' : Math.round(v), 'small');
-    this.panel.replaceChildren(
-      this.#header(t('rev.title')),
+    this.#show('report', this.#header(),
       h('div', { class: 'scroll' },
         h('p', { class: 'coach-text' }, this.#summary()),
         this.graph.root,
-        r.opening ? h('p', { class: 'opening' }, `${r.opening.eco} · ${r.opening.name}`) : null,
         row('', h('div', { class: 'cell name' }, p.w.name), h('div', { class: 'cell name' }, p.b.name)),
         row(t('rev.accuracy'), cell(pct(r.accuracy.w), 'big light'), cell(pct(r.accuracy.b), 'big dark')),
+        row(t('rev.rating'), cell(r.rating.w ? '≈' + r.rating.w : '–', 'big plain'), cell(r.rating.b ? '≈' + r.rating.b : '–', 'big plain')),
+        h('p', { class: 'note' }, t('rev.ratingNote')),
         h('div', { class: 'counts' }, Object.keys(CLASSES).filter(k => r.counts.w[k] + r.counts.b[k] || !['forced', 'book'].includes(k)).map(k =>
           h('div', { class: 'r3', style: { '--k': CLASSES[k].color } }, h('span', { class: 'lab' }, kindIcon(k), t('kind.' + k)), cell(r.counts.w[k], 'n'), cell(r.counts.b[k], 'n')))),
-        row(t('rev.rating'), cell(r.rating.w ? '≈' + r.rating.w : '–', 'small'), cell(r.rating.b ? '≈' + r.rating.b : '–', 'small')),
-        h('p', { class: 'note' }, t('rev.ratingNote')),
         row(t('rev.opening'), phaseCell(r.phase.opening.w), phaseCell(r.phase.opening.b)),
         row(t('rev.middle'), phaseCell(r.phase.middle.w), phaseCell(r.phase.middle.b)),
-        row(t('rev.end'), phaseCell(r.phase.end.w), phaseCell(r.phase.end.b))),
-      button(t('rev.begin'), () => this.walk(), 'primary wide'),
-      this.#footer());
+        row(t('rev.end'), phaseCell(r.phase.end.w), phaseCell(r.phase.end.b)),
+        r.opening ? h('p', { class: 'opening' }, `${r.opening.eco} · ${r.opening.name}`) : null),
+      this.#nav(t('rev.begin'), () => this.walk()));
     this.#draw();
   }
   #summary() {
@@ -128,7 +134,7 @@ export class ReviewController {
     for (const m of r.moves) if (['blunder', 'miss'].includes(m.kind) && (!worst || m.loss > worst.loss)) worst = m;
     if (worst) return t('rev.summary.swing', { n: Math.ceil(worst.ply / 2), san: this.game.moves[worst.ply - 1].san });
     const top = (r.accuracy.w ?? 0) >= (r.accuracy.b ?? 0) ? 'w' : 'b';
-    if ((r.accuracy[top] ?? 0) > 92 && r.moves.length > 16) return t('rev.summary.clean', { name: names[top].name });
+    if ((r.accuracy[top] ?? 0) > 92 && r.moves.length > 16) return names[top].name === t('you') ? t('rev.summary.cleanYou') : t('rev.summary.clean', { name: names[top].name });
     return t(this.game.result === '1/2-1/2' ? 'rev.summary.draw' : 'rev.summary.plain');
   }
 
@@ -151,27 +157,31 @@ export class ReviewController {
   }
   step(d) { this.goto(this.ply + d); }
 
+  /** Every button keeps its place from move to move; what does not apply is greyed out. */
   #walkPanel() {
-    const m = this.game.moves[this.ply - 1], r = this.report.moves[this.ply - 1];
-    const text = h('p', { class: 'coach-text', role: 'status' }), actions = h('div', { class: 'grid2' });
-    this.text = text;
-    if (r) {
-      text.append(kindIcon(r.kind), ' ', explain(m, r, this.game.moves[this.ply - 2], openingAt(m.after)?.name));
-      if (!r.isBest && r.best) actions.append(button(t('rev.best'), () => this.ui.board.setArrows([arrow(r.best)])));
-      if (r.line.length > 1) actions.append(button(t('rev.line'), () => this.#playLine(m.before, r.line)));
-      if (BAD.has(r.kind) && r.best) actions.append(button(t('rev.retry'), () => this.#startRetry()));
-    } else text.textContent = t('rev.summary.plain');
-    actions.append(button(this.moments.some(p => p > this.ply) ? t('rev.next') : t('rev.finish'), () => this.nextMoment(), 'primary'));
-    this.panel.replaceChildren(this.#header(t('rev.title'), true), h('div', { class: 'coach' }, text), actions, this.graph.root, this.list.root, this.#footer());
+    const m = this.game.moves[this.ply - 1], r = this.report.moves[this.ply - 1], bad = r && BAD.has(r.kind) && r.best;
+    const text = this.text = h('p', { class: 'coach-text', role: 'status' });
+    if (r) text.append(kindIcon(r.kind), ' ', explain(m, r, this.game.moves[this.ply - 2], openingAt(m.after)?.name));
+    else text.textContent = t('rev.summary.plain');
+    const act = (label, on, fn) => { const b = button(label, fn); b.disabled = !on; return b; };
+    this.actions.replaceChildren(
+      act(t('rev.best'), r && !r.isBest && r.best, () => this.ui.board.setArrows([arrow(r.best)])),
+      act(t('rev.line'), r?.line.length > 1, () => this.#playLine(m.before, r.line)),
+      act(t('rev.retry'), bad, () => this.#startRetry()));
+    const more = this.moments.some(p => p > this.ply);
+    this.#show('walk', this.#header(true), h('div', { class: 'coach' }, text), this.graph.root, this.list.root, this.actions,
+      this.#nav(t(more ? 'rev.next' : 'rev.finish'), () => this.nextMoment()));
   }
-  #header(title, back) {
-    return h('header', { class: 'title' }, h('h1', {}, title), back ? button(t('rev.report'), () => { this.showReport(); }, 'link') : null);
-  }
-  #footer() {
-    return h('div', { class: 'tools' },
-      iconButton('first', t('first'), () => this.goto(0)), iconButton('prev', t('prev'), () => this.step(-1)),
-      iconButton('next', t('next'), () => this.step(1)), iconButton('last', t('last'), () => this.goto(this.game.moves.length)),
+  #header(back) {
+    return h('header', { class: 'title' }, h('h1', {}, t('rev.title')), back ? button(t('rev.report'), () => this.showReport(), 'link') : null,
       iconButton('flip', t('flip'), () => this.flip()), iconButton('close', t('rev.back'), () => this.app.back()));
+  }
+  /** Bottom row: the next step in the middle, single moves around it. */
+  #nav(label, onclick) {
+    return h('div', { class: 'nav' },
+      iconButton('first', t('first'), () => this.goto(0)), iconButton('prev', t('prev'), () => this.step(-1)),
+      button(label, onclick, 'primary'),
+      iconButton('next', t('next'), () => this.step(1)), iconButton('last', t('last'), () => this.goto(this.game.moves.length)));
   }
 
   /** Shows the engine's line on the board, then returns to the game. */
@@ -202,7 +212,7 @@ export class ReviewController {
     this.#trialPosition();
     this.text.replaceChildren(t('rev.retryAsk'));
     const r = this.report.moves[this.ply - 1];
-    this.panel.querySelector('.grid2').replaceChildren(
+    this.actions.replaceChildren(
       button(t('rev.give'), () => { this.goto(this.ply); this.ui.board.setArrows([arrow(r.best)]); }),
       button(t('cancel'), () => this.goto(this.ply)));
   }
@@ -236,7 +246,7 @@ export class ReviewController {
     sound.play(ok ? 'good' : 'bad');
     this.ui.board.setMarks({ last: [from, to], tint: CLASSES[kind].color, badge: { square: to, ...CLASSES[kind] } });
     this.text.replaceChildren(t(kind === 'best' ? 'rev.retryOk' : ok ? 'rev.retryGood' : 'rev.retryNo', { san: m.san }));
-    if (ok) { this.panel.querySelector('.grid2').replaceChildren(button(t('rev.next'), () => this.nextMoment(), 'primary wide')); return; }
+    if (ok) { this.actions.replaceChildren(); return; }
     setTimeout(() => { if (this.retry === m0) { this.trial = new GameSession({ players: this.game.players, startFen: m0.before }); this.#trialPosition(); } }, 900);
   }
 

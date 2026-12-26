@@ -9,6 +9,7 @@ import { winPercent, gameAccuracy, moveAccuracy, formatScore } from '../src/core
 import { formatClock } from '../src/core/clock.js';
 import { loadOpenings, openingOf } from '../src/core/openings.js';
 import { sacrificeValue, exchangeGain } from '../src/review/classify.js';
+import { gameRating, lossCounts } from '../src/review/rating.js';
 import { pickMove, acceptsDraw, BOTS } from '../src/engine/bots.js';
 import { Chess } from '../vendor/chess.js';
 
@@ -72,6 +73,23 @@ test('evaluation maths', () => {
   assert.ok(a.b < 80);
   assert.equal(formatScore({ cp: -130 }), '-1.3');
   assert.equal(formatScore({ mate: -2 }), '-M2');
+});
+test('accuracy never passes 100', () => { for (let n = 2; n < 90; n++) assert.ok(gameAccuracy(Array(n + 1).fill(53.37), Array(n).fill(0)).w <= 100); });
+test('game rating', () => {
+  // Moves of one side, given as pawns lost, from an even position.
+  const side = (losses, color = 'w', from = 0) => losses.map(x => { const s = color === 'w' ? 1 : -1; return { color, kind: 'good', before: { cp: s * from }, score: { cp: s * (from - x * 100) } }; });
+  const me = { type: 'human', elo: 1200 }, bot = { type: 'bot', elo: 400 };
+  const clean = Array(25).fill(0), usual = [...Array(14).fill(0), .3, .3, .3, .3, .8, .8, .8, 1.500, 1.500, 1.500, 3, 3, 5], awful = [...Array(6).fill(0), .8, .8, 1.500, 1.500, 1.500, 3, 3, 3, 3, 5, 5, 5, 9, 9];
+  const [a, b, c] = [clean, usual, awful].map(x => gameRating(side(x), 'w', me));
+  assert.ok(a > 1500 && a < 2300, `clean ${a}`);
+  assert.ok(Math.abs(b - 1200) <= 200, `usual ${b}`);
+  assert.ok(c < 900, `awful ${c}`);
+  assert.equal(gameRating(side(usual, 'b'), 'b', me), b);                       // no favourite colour
+  assert.ok(gameRating(side(Array(8).fill(0)), 'w', me) < 1500);                // a short clean game proves little
+  assert.equal(gameRating(side([0, 0, 0]), 'w', me), null);
+  assert.ok(gameRating(side(awful), 'w', bot) < 500);
+  assert.deepEqual(lossCounts(side([0, 0, 9], 'w', 1300), 'w'), [0, 0, 0, 0, 0, 0, 0]);   // decided positions say nothing
+  assert.deepEqual(lossCounts(side([0, .3, 9]), 'w'), [1, 1, 0, 0, 0, 0, 1]);
 });
 test('clock format', () => { assert.equal(formatClock(600000), '10:00'); assert.equal(formatClock(3725000), '1:02:05'); assert.equal(formatClock(9400), '00:09.4'); });
 test('openings are named', async () => {

@@ -8,7 +8,8 @@ import { engines } from '../engine/service.js';
 import { evaluate, known, scoreNow, scoreOf } from '../engine/evaluate.js';
 import { settings, read, write } from '../storage/settings.js';
 import { db } from '../storage/db.js';
-import { h, button, iconButton, confirmBox, toast } from '../ui/dom.js';
+import { h, button, toolButton, confirmBox, toast } from '../ui/dom.js';
+import { canFullscreen, toggleFullscreen } from '../platform.js';
 import { MoveList } from '../ui/movelist.js';
 import { sound } from '../ui/sound.js';
 import { t } from '../i18n/index.js';
@@ -37,7 +38,7 @@ export class PlayController {
     const me = color === 'random' ? (Math.random() < .5 ? 'w' : 'b') : color;
     const b = botById(bot);
     const players = mode === 'bot'
-      ? { [me]: { type: 'human', name: t('you') }, [other(me)]: { type: 'bot', botId: b.id, name: b.name, elo: b.elo, piece: b.piece } }
+      ? { [me]: { type: 'human', name: t('you'), elo: settings.get('myElo') }, [other(me)]: { type: 'bot', botId: b.id, name: b.name, elo: b.elo, piece: b.piece } }
       : { w: { type: 'human', name: t('player1') }, b: { type: 'human', name: t('player2') } };
     this.load(new GameSession({ players, timeControl: parseTime(time) }));
   }
@@ -233,8 +234,8 @@ export class PlayController {
     else text = t(s.turn === 'w' ? 'turnW' : 'turnB');
     this.status.textContent = text;
     this.status.classList.toggle('mine', !s.over && s.turn === this.human);
-    this.main.hidden = s.over;
     this.after.hidden = !s.over;
+    for (const b of this.inGame) b.disabled = s.over;
   }
   #opening() {
     const o = openingOf(this.session.moves);
@@ -262,19 +263,21 @@ export class PlayController {
     const a = this.app;
     this.status = h('p', { class: 'status', role: 'status' });
     this.opening = h('p', { class: 'opening' });
-    this.main = h('div', { class: 'grid2' }, button(t('resign'), () => this.resign()), button(t('draw'), () => this.draw()));
     this.after = h('div', { class: 'grid2' }, button(t('review'), () => a.review(this.session.toJSON()), 'primary'), button(t('rematch'), () => this.start()));
     this.subtitle = h('small');
+    this.inGame = [
+      toolButton('flag', t('resign'), t('resign'), () => this.resign()), toolButton('undo', t('undo'), t('short.undo'), () => this.undo()),
+      toolButton('hint', t('hint'), t('hint'), () => this.hint()), toolButton('equal', t('draw'), t('draw'), () => this.draw())];
+    const [resign, undo, hint, draw] = this.inGame;
     this.panel = h('div', { class: 'pane play-pane' },
       h('header', { class: 'title' }, h('h1', {}, t('appName')), this.subtitle),
-      this.list.root, this.opening,
-      h('div', { class: 'tools' },
-        iconButton('prev', t('prev'), () => this.step(-1)), iconButton('next', t('next'), () => this.step(1)),
-        iconButton('undo', t('undo'), () => this.undo()), iconButton('hint', t('hint'), () => this.hint()),
-        iconButton('flip', t('flip'), () => this.flip()), iconButton('palette', t('designs'), () => a.openDesigns())),
-      this.main, this.after,
-      h('div', { class: 'grid2' }, button(t('menu'), () => a.openMenu()), button(t('settings'), () => a.openSettings())),
-      this.status);
+      this.list.root, this.opening, this.status, this.after,
+      // The first row is always at hand. Phones hide the second one: the same things are in the menu.
+      h('div', { class: 'tools' }, toolButton('menu', t('menu'), t('menu'), () => a.openMenu()), resign, undo, hint,
+        toolButton('prev', t('prev'), t('short.prev'), () => this.step(-1)), toolButton('next', t('next'), t('short.next'), () => this.step(1))),
+      h('div', { class: 'tools more' }, draw, toolButton('flip', t('flip'), t('short.flip'), () => this.flip()),
+        toolButton('palette', t('designs'), t('short.design'), () => a.openDesigns()), toolButton('gear', t('settings'), t('settings'), () => a.openSettings()),
+        canFullscreen() ? toolButton('full', t('full'), t('short.full'), toggleFullscreen) : null));
   }
 }
 

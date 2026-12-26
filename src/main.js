@@ -50,9 +50,20 @@ applySettings();
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea,dialog')) return;
   const { mode } = app;
+  if (e.key === ' ' && mode === app.reviewer && mode.report && e.target.tagName !== 'BUTTON') { e.preventDefault(); mode.mode === 'walk' ? mode.nextMoment() : mode.walk(); return; }
   const act = { ArrowLeft: () => mode.step(-1), ArrowRight: () => mode.step(1), Home: () => mode.goto(0), End: () => mode.goto(Infinity), f: () => mode.flip(), Escape: () => app.play.session.clearPremoves() }[e.key];
   if (act) { e.preventDefault(); act(); }
 });
+// The mouse wheel over the board steps through a game that is being looked at, never through one being played.
+let wheel = 0;
+$('board').addEventListener('wheel', e => {
+  if (app.mode === app.play && !app.play.session.over) return;
+  e.preventDefault();
+  wheel += e.deltaY;
+  if (Math.abs(wheel) < 50) return;
+  app.mode.step(Math.sign(wheel));
+  wheel = 0;
+}, { passive: false });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => e.preventDefault());
 

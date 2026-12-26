@@ -19,8 +19,8 @@ export class MoveList {
         kind && !['good', 'excellent', 'best', 'forced'].includes(kind) ? h('i', { class: 'k', style: { background: CLASSES[kind].color } }, CLASSES[kind].icon) : null, m.san));
     });
     this.root.replaceChildren(...rows);
-    const on = this.root.querySelector('.on');
-    if (on) { const r = on.offsetTop - this.root.clientHeight / 2; this.root.scrollTop = r; }
-    else this.root.scrollTop = 0;
+    // A list on wide screens, a single line on phones: keep the current move in the middle of either.
+    const { root } = this, on = root.querySelector('.on');
+    root.scrollTo(on ? on.offsetLeft + on.offsetWidth / 2 - root.clientWidth / 2 : 0, on ? on.offsetTop + on.offsetHeight / 2 - root.clientHeight / 2 : 0);
   }
 }

@@ -50,7 +50,7 @@ export function gameAccuracy(wins, losses, first = 'w') {
     const sw = list.reduce((s, [, w]) => s + w, 0);
     const weighted = list.reduce((s, [v, w]) => s + v * w, 0) / sw;
     const harmonic = list.reduce((s, [, , k]) => s + k, 0) / list.reduce((s, [v, , k]) => s + k / Math.max(v, 1), 0);
-    return (weighted + harmonic) / 2;
+    return Math.min(100, (weighted + harmonic) / 2);      // rounding can end a hair above 100
   };
   return { w: total(acc.w), b: total(acc.b) };
 }

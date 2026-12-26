@@ -19,6 +19,7 @@ const I = {
   flip: 'M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3', palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1-1.5-1-3 0-1 .8-2 2-2h2.5A3.5 3.5 0 0 0 21 10.5C21 6 17 3 12 3zM7.5 11h.01M10 7h.01M15 7h.01',
   close: 'M6 6l12 12M18 6L6 18', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.5-7 8-7s8 2.5 8 7z', upload: 'M12 16V4M12 4l-5 5M12 4l5 5M4 20h16', images: 'M4 6h13v13H4zM8 3h13v13M4 16l4-4 4 4 2-2 3 3', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
   save: 'M12 4v12M12 16l-5-5M12 16l5-5M4 20h16', chart: 'M4 20V4M4 20h16M8 16l4-5 3 3 5-7', gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 12l2-1.5-2-3.5-2.4.8-1.600-1L14.5 4h-5L9 6.8l-1.600 1L5 7l-2 3.5L5 12l-2 1.5L5 17l2.4-.8 1.600 1 .5 2.8h5l.5-2.8 1.600-1 2.4.8 2-3.5z',
+  menu: 'M4 7h16M4 12h16M4 17h16', flag: 'M6 21V4M6 4h12l-3 4 3 4H6', equal: 'M5 9h14M5 15h14', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   plus: 'M12 5v14M5 12h14', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', text: 'M5 4h14v16H5zM9 9h6M9 13h6',
 };
 export function icon(name) {
@@ -30,6 +31,12 @@ export function icon(name) {
 }
 export const iconButton = (name, label, onclick, extra = {}) =>
   h('button', { type: 'button', class: 'ib', title: label, 'aria-label': label, onclick, ...extra }, icon(name));
+/** An icon with a short word under it. `label` is the full name for screen readers and tooltips. */
+export function toolButton(name, label, short, onclick) {
+  const b = iconButton(name, label, onclick);
+  b.append(h('small', {}, short));
+  return b;
+}
 export const button = (label, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, onclick }, label);
 
 /** Modal window. Returns {el, close, closed:Promise<value>}. */
