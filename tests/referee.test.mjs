@@ -68,6 +68,23 @@ test('third person is refused, players may come back', () => {
   assert.equal(r.d.gone.b, undefined);
   assert.equal(r.game.seats.b.elo, 1290);                         // ratings of a running game stay as they were
 });
+test('spectators see every move at once, but nothing that is only between the players', () => {
+  const r = Referee.open('123456', A, { time: { base: 60000, inc: 2000 }, rated: true, color: 'w' }, 0);
+  assert.deepEqual(r.watch(5), { t: 'watch', code: '123456', terms: r.d.terms, closed: false, game: null });       // before it begins
+  r.join(B, 0);
+  r.begin(0);
+  const t = play(r, 'e2e4 e7e5 g1f3', 0);
+  r.offer('w', t);
+  r.out('b', true, t + 500);
+  const { game: g } = r.watch(t + 1500);
+  assert.equal(g.uci, 'e2e4 e7e5 g1f3');
+  assert.deepEqual(g.left, { w: 61000, b: 58500 });
+  assert.deepEqual([g.seats.b, g.out.b, g.end], [{ name: 'Vali', elo: 1290 }, [1, 1, true], null]);
+  assert.deepEqual(Object.keys(g).filter(k => ['you', 'draw', 'mayOffer', 'again', 'away'].includes(k)), []);
+  assert.ok(!JSON.stringify(r.watch(t)).includes('"id"'));                      // no account numbers
+  r.resign('b', t + 2000);
+  assert.deepEqual(r.watch(t + 3000).game.end, ['1-0', 'resign']);
+});
 test('nobody plays against themselves; a tired guest frees the seat, a host closes the room', () => {
   const r = Referee.open('123456', A, { time: null, rated: false, color: 'w' }, 0);
   assert.equal(r.join(A, 1, true), 'own');                        // the host followed the invitation on another device

@@ -1,7 +1,7 @@
 // Offline copy of the hosted app. `npm run release` fills in VERSION and FILES.
 // A new version is downloaded whole in the background and takes over when the
 // player agrees (or on the next start), so old and new files never mix.
-const VERSION = 'ccuz-5169495b95';
+const VERSION = 'ccuz-c8628c6393';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -20,6 +20,7 @@ const FILES = [
   'src/app/online.js',
   'src/app/play.js',
   'src/app/review.js',
+  'src/app/watch.js',
   'src/core/board-map.js',
   'src/core/clock.js',
   'src/core/emitter.js',
@@ -40,7 +41,9 @@ const FILES = [
   'src/main.js',
   'src/net/account.js',
   'src/net/config.js',
+  'src/net/line.js',
   'src/net/room.js',
+  'src/net/watch.js',
   'src/platform.js',
   'src/review/analyze.js',
   'src/review/classify.js',
@@ -110,8 +113,22 @@ const FILES = [
   'vendor/stockfish/stockfish.wasm.js',
   'vendor/stockfish-19/stockfish-19-lite-single.js',
   'vendor/stockfish-19/stockfish-19-lite-single.wasm',
+  'vendor/stockfish-19/stockfish-19-lite.js',
+  'vendor/stockfish-19/stockfish-19-lite.wasm',
   'vendor/uqr.js',
 ];
+
+// GitHub Pages cannot send these two headers itself. With them the page is cut off from other sites,
+// and only then does the browser let the engine use several cores (the page can ask `crossOriginIsolated`).
+// Only for Chrome, Edge and their relatives, where this has been tried; the others go on with one core.
+const APART = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' };
+const TRIED = /Chrome\//.test(navigator.userAgent) && !/; wv\)/.test(navigator.userAgent);
+function apart(r) {
+  if (!TRIED) return r;
+  const headers = new Headers(r.headers);
+  for (const k in APART) headers.set(k, APART[k]);
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers });
+}
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))))));
 self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });
@@ -123,9 +140,9 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const hit = await cache.match(e.request.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname) ? './' : e.request, { ignoreSearch: true });
-    if (hit) return hit;
+    if (hit) return apart(hit);
     const r = await fetch(e.request);
     if (r.ok && url.pathname.includes('/vendor/')) cache.put(e.request, r.clone());        // the rarely needed fallback engine
-    return r;
+    return apart(r);
   })());
 });

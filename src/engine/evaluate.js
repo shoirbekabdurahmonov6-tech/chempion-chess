@@ -54,6 +54,10 @@ export async function search(engine, game, ply, { onInfo, ...limits }) {
   }));
 }
 
+/** Looks at a position for as long as it is on the screen, using what the engine still remembers of the moves before.
+ *  How deep that gets depends on the device, so it is for looking at; marks and accuracy come from evaluate(). */
+export const explore = (engine, game, ply, o) => engine.analyse({ fen: game.startFen, moves: game.uciMoves(ply), turn: game.fenAt(ply).split(' ')[1], ...o });
+
 /**
  * @returns {Promise<{lines:{score,pv,depth}[], depth, final?, aborted?}>} best line first, scores from White's side.
  *          `final` replaces the line's score when the position is over or has not started.

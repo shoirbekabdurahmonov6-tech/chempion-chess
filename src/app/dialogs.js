@@ -2,6 +2,7 @@
 import { h, icon, button, iconButton, dialog, choice, toast } from '../ui/dom.js';
 import { signed, gained } from '../ui/playerbar.js';
 import { BOTS } from '../engine/bots.js';
+import { engines } from '../engine/service.js';
 import { TIMES, timeName, showAgain } from './play.js';
 import { account } from '../net/account.js';
 import { settings } from '../storage/settings.js';
@@ -17,6 +18,7 @@ export function openMenu(app) {
   const d = dialog(t('menu'), h('div', { class: 'items' },
     app.play.active ? h('div', { class: 'row2' }, item('flip', t('short.flip'), () => app.play.flip()), now ? item('equal', t('draw'), () => app.play.draw()) : null) : null,
     item('plus', t('newGame'), () => openNewGame(app)),
+    app.play.active && app.play.room && !app.play.room.left ? item('eye', t('watch.call'), () => app.openAudience()) : null,
     account.available ? item('people', h('span', {}, t('net.title'), account.me ? h('small', {}, t('net.myRating', account.me)) : null), () => app.openOnline()) : null,
     item('chart', t('live.title'), () => app.openLive()),
     item('list', t('myGames'), () => openArchive(app)),
@@ -59,7 +61,7 @@ export function openSettings() {
     ['evalBar', 'premove', 'dots', 'autoQueen', 'sound', 'coords', 'anim'].map(toggle),
     pick('tray', 'set.tray', 'set.trayD', [['lost', t('set.trayLost')], ['taken', t('set.trayTaken')]]),
     pick('level', 'set.level', 'set.levelD', [['fast', t('set.fast')], ['normal', t('set.normal')], ['deep', t('set.deep')]]),
-    h('p', { class: 'note' }, t('set.about'))));
+    h('p', { class: 'note' }, t('set.about'), ' ', t('set.cores', { n: engines.cores }))));
 }
 
 /** What a game against a person adds to the list: rating points, and whether the opponent had left the app. */

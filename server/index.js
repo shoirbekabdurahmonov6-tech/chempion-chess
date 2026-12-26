@@ -1,6 +1,7 @@
 // The front door (Cloudflare Worker): signs people in, opens rooms, and lets signed-in players into them.
 //   POST /            {do: 'login' | 'me' | 'name' | 'logout' | 'room', token?, …}  ->  JSON
-//   GET  /room/<code>?v=<protocol>[&guest]  WebSocket; the session token travels as a second subprotocol, so it is in no address or log
+//   GET  /room/<code>?v=<protocol>[&guest|&watch]  WebSocket; the session token travels as a second subprotocol, so it is in
+//        no address or log. Spectators (`watch`) need none: whoever has the room's number may look.
 import { SITES, GOOGLE_CLIENT, PROTOCOL } from '../src/net/config.js';
 import { cleanName } from '../src/core/names.js';
 import { readTerms } from './referee.js';
@@ -23,7 +24,7 @@ export default {
     if (url.pathname === '/' && request.method === 'GET') return new Response('Chempion Chess server');
     if (!known) return answer({ error: 'origin' }, 403);
     const room = /^\/room\/(\d{6})$/.exec(url.pathname);
-    if (room && request.headers.get('upgrade') === 'websocket') return enter(request, env, room[1], +url.searchParams.get('v'));
+    if (room && request.headers.get('upgrade') === 'websocket') return enter(request, env, room[1], +url.searchParams.get('v'), url.searchParams.has('watch'));
     if (url.pathname !== '/' || request.method !== 'POST') return answer({ error: 'unknown' }, 404);
     let m;
     try { m = JSON.parse((await request.text()).slice(0, 8000)); } catch { return answer({ error: 'unknown' }, 400); }
@@ -61,10 +62,10 @@ async function open(me, asked, env) {
   return [{ error: 'server' }, 503];
 }
 
-async function enter(request, env, code, version) {
+async function enter(request, env, code, version, watch) {
   const token = request.headers.get('sec-websocket-protocol')?.split(',')[1]?.trim();
   const me = version === PROTOCOL && isToken(token) ? await players(env).auth(await sha256(token)) : null;
-  if (!me) {
+  if (!me && !(watch && version === PROTOCOL)) {
     // A refused WebSocket tells the page nothing, so it is accepted, told why, and closed.
     const [client, server] = Object.values(new WebSocketPair()), why = version === PROTOCOL ? 'signin' : 'version';
     server.accept();
@@ -73,7 +74,8 @@ async function enter(request, env, code, version) {
     return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': 'chess' } });
   }
   const headers = new Headers(request.headers);
-  headers.set('x-player', encodeURIComponent(JSON.stringify({ id: me.id, name: me.name, elo: me.elo })));
+  headers.delete('x-player');                              // only this door says who somebody is
   headers.delete('sec-websocket-protocol');
+  if (me) headers.set('x-player', encodeURIComponent(JSON.stringify({ id: me.id, name: me.name, elo: me.elo })));
   return env.ROOMS.getByName(code).fetch(new Request(request.url, { headers }));
 }

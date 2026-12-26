@@ -135,6 +135,7 @@
 /* short phones: in review the names give way to the board */
 @container (max-width: 859px) and (min-aspect-ratio: 6/11) and (max-aspect-ratio: 5/4) {
   .stage:has(.review-pane) .table { --bar: 0px; --gap: 3px; } .stage:has(.review-pane) .pbar { display: none; }
+  .stage:has(.watch-pane) .table { --bar: 32px; --rest: 226px; } .stage:has(.watch-pane) .pbar { display: flex; }        /* who plays and how much time is left matters here */
 }
 
 /* phone held sideways */

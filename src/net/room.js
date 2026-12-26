@@ -1,38 +1,24 @@
-// This device's end of a room on the server. The server decides everything (see server/referee.js);
+// A player's end of a room on the server. The server decides everything (see server/referee.js);
 // here its word is turned into a GameSession that the board can show. Own moves appear at once and
 // are taken back if the server refuses them.
-import { Emitter } from '../core/emitter.js';
 import { other } from '../core/board-map.js';
 import { GameSession } from '../game/session.js';
-import { SERVER, PROTOCOL } from './config.js';
+import { Line } from './line.js';
 
-const BEAT = 10000;              // how often this device reports that it is there
-const SILENT = 25000;            // no word from the server for this long: connect anew
 const IDLE = 600000;             // after a game the room stays open this long for another one
-const WAITS = [300, 1000, 2000, 4000, 8000, 15000];
 const CLAIM = 60;                // seconds, as in referee.js
 const step = u => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 
 /** Events: game{session} (a game begins or is found again), change, refused{why}, noDraw, delta (the rating points are known), closed */
-export class Room extends Emitter {
+export class Room extends Line {
   /** `session`: an unfinished game this device remembers; the server's version of it follows. `guest`: here by invitation. */
-  constructor({ code, token, session = null, guest = false, Socket = globalThis.WebSocket, server = SERVER }) {
-    super();
-    Object.assign(this, { code, token, Socket, state: null, online: false, waiting: !!session, tries: 0, heard: 0, pending: null, isOut: false, url: `${server.replace(/^http/, 'ws')}/room/${code}?v=${PROTOCOL}${guest ? '&guest' : ''}` });
+  constructor({ session = null, guest = false, ...line }) {
+    super({ ...line, as: guest ? '&guest' : '' });
+    Object.assign(this, { waiting: !!session, pending: null, isOut: false });
     if (session) this.#attach(session);
-    this.wake = () => {
-      if (globalThis.document?.hidden) return;
-      performance.now() - this.heard > SILENT || !this.online ? this.#open() : this.send({ t: 'look' });
-    };
-    globalThis.addEventListener?.('online', this.wake);
-    globalThis.document?.addEventListener('visibilitychange', this.wake);
-    this.timer = setInterval(() => {
-      if (this.session?.over && performance.now() - this.turnAt > IDLE) this.leave();
-      else if (performance.now() - this.heard > SILENT) this.#open();               // also when connecting takes for ever
-      else this.send({ t: 'look' });
-    }, BEAT);
-    this.#open();
+    this.connect();
   }
+  beat() { if (this.session?.over && performance.now() - this.turnAt > IDLE) this.leave(); else super.beat(); }
 
   // --- what the screen asks ---------------------------------------------------
   get game() { return this.state?.game ?? null; }
@@ -40,6 +26,8 @@ export class Room extends Emitter {
   get color() { return this.session.players.w.type === 'human' ? 'w' : 'b'; }
   get rival() { return this.session.players[other(this.color)]; }
   get #them() { return other(this.color); }
+  /** How many people are watching the game. */
+  get watchers() { return this.state?.watchers ?? 0; }
   /** One of the two has closed the room: no more games here. */
   get left() { return !!this.closed || !!this.state?.closed; }
   get offered() { return this.live && this.game?.draw === this.#them; }
@@ -73,57 +61,11 @@ export class Room extends Emitter {
     if (this.live) s.moves.length < 2 ? s.finish('*', 'aborted') : s.resign(this.color);
   }
 
-  // --- connection -----------------------------------------------------------------
-  /** Returns false when there is no connection. */
-  send(m) {
-    if (!this.online || this.ws?.readyState !== 1) return false;
-    this.ws.send(JSON.stringify(m));
-    return true;
-  }
-  #open() {
-    clearTimeout(this.retry);
-    this.#drop();
-    this.fresh = true;
-    const ws = this.ws = new this.Socket(this.url, ['chess', this.token]);
-    ws.onmessage = e => { if (ws === this.ws) this.#receive(JSON.parse(e.data)); };
-    ws.onclose = e => { if (ws === this.ws) this.#lost(e.code); };
-    this.heard = performance.now();
-  }
-  #drop() {
-    const { ws } = this;
-    this.ws = null;
-    this.online = false;
-    try { ws?.close(); } catch { /* already gone */ }
-  }
-  #lost(code) {
-    this.#drop();
-    if (code === 4001) { this.#refused('elsewhere'); return; }
-    this.retry = setTimeout(() => this.#open(), WAITS[Math.min(this.tries++, WAITS.length - 1)]);
-    this.emit('change');
-  }
-  #refused(why) { this.close(); this.emit('refused', why); this.clear(); }
-  close() {
-    if (this.closed) return;
-    this.closed = true;
-    this.emit('closed');
-    clearTimeout(this.retry);
-    clearInterval(this.timer);
-    globalThis.removeEventListener?.('online', this.wake);
-    globalThis.document?.removeEventListener('visibilitychange', this.wake);
-    this.#drop();
-  }
-
   // --- the server's word ------------------------------------------------------------
-  #receive(m) {
-    this.heard = performance.now();
-    if (m.t === 'no') { this.#refused(m.why); return; }
+  hear(m) {
     if (m.t === 'bad') { if (this.pending?.n === m.n) this.pending = null; return; }       // the state that follows takes the move back
     if (m.t !== 'state') return;
-    const before = this.game, { fresh } = this;
-    this.online = true;
-    this.fresh = false;
-    this.tries = 0;
-    this.state = m;
+    const before = this.game, fresh = this.took(m);
     if (m.game) this.#follow(m.game);
     this.waiting = false;
     if (fresh && this.live) {

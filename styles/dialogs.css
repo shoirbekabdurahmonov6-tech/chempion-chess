@@ -56,4 +56,5 @@ textarea { width: 100%; font: 16px/1.4 ui-monospace, monospace; padding: 10px; b
 .qr { align-self: center; width: min(210px, 60vw); aspect-ratio: 1; border-radius: var(--r); background: #fff; overflow: hidden; } .qr svg { display: block; fill: #000; }
 .code { width: 100%; font: 700 34px/1.2 'Roboto Condensed', sans-serif; letter-spacing: .08em; text-align: center; } input.code { padding: 6px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--inset); color: var(--ink); }
 input.code::placeholder { color: var(--muted); opacity: .45; }
+.site { display: block; margin-top: 3px; color: var(--accent); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .waiting { color: var(--accent); font-weight: 600; } .gain { font-size: 19px; }

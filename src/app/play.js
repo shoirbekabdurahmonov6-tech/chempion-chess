@@ -10,7 +10,7 @@ import { engines } from '../engine/service.js';
 import { evaluate, known, scoreNow, scoreOf } from '../engine/evaluate.js';
 import { settings, read, write } from '../storage/settings.js';
 import { db } from '../storage/db.js';
-import { h, button, toolButton, confirmBox, toast } from '../ui/dom.js';
+import { h, icon, button, toolButton, confirmBox, toast } from '../ui/dom.js';
 import { canFullscreen, toggleFullscreen } from '../platform.js';
 import { MoveList } from '../ui/movelist.js';
 import { signed } from '../ui/playerbar.js';
@@ -262,6 +262,7 @@ export class PlayController {
       this.asked = room.again.theirs;
       return;
     }
+    if (room.watchers && this.watched !== this.session.id) { this.watched = this.session.id; toast(t('watch.count', { n: room.watchers }), 5000); }
     this.#names();
     this.#status();
   }
@@ -324,7 +325,8 @@ export class PlayController {
     else if (this.human) text = s.turn === this.human ? t('yourTurn') : t('thinking', { name: this.rival.name });
     else text = t(s.turn === 'w' ? 'turnW' : 'turnB');
     if (!s.over && !ask && s.premoves.length) text = t('premoveOn', { n: s.premoves.length });
-    this.status.textContent = text;
+    const n = !s.over && this.room?.watchers;
+    this.status.replaceChildren(text, n ? h('span', { class: 'eyes', title: t('watch.count', { n }) }, icon('eye'), n) : '');
     this.status.classList.toggle('mine', !s.over && s.turn === this.human);
     this.#ask(ask);
     this.after.hidden = !s.over;

@@ -95,6 +95,8 @@ export class Board {
   setArrows(list) { this.#arrows = list; this.#drawArrows(); }
   clearUserArrows() { if (this.#userArrows.length) { this.#userArrows = []; this.#drawArrows(); } }
 
+  /** A piece is in somebody's hand. */
+  get holding() { return !!this.#drag; }
   select(square, mode) {
     this.#sel = square;
     this.mode = mode;

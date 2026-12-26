@@ -1,5 +1,6 @@
-// Live analysis: moves of a game played elsewhere are entered by hand, and the
-// position is judged at once. Works for both colours and needs no network.
+// Live analysis: moves of a game played elsewhere are entered by hand, and the position is judged
+// at once. Works for both colours and needs no network. The screen of a spectator (watch.js) is
+// the same one, only the moves come by themselves.
 import { GameSession } from '../game/session.js';
 import { parsePlacement, findKing, other } from '../core/board-map.js';
 import { openingAt } from '../core/openings.js';
@@ -29,22 +30,29 @@ export class LiveController {
     this.side = 'w';
     this.list = new MoveList(p => this.goto(p));
     this.graph = new Graph(p => this.goto(p));
-    this.review = new LiveReview(engines.analyst);
+    this.review = new LiveReview(engines.analyst, engines.thinker);
     this.review.on('lines', x => this.#lines(x));
     this.review.on('move', x => { this.single = x; this.#moment(); this.#marks(); });
     this.review.on('report', r => { this.report = r; this.#moment(); this.#marks(); });
     this.review.on('fail', e => { console.error(e); toast(t('engineFail'), 8000); });
     this.#buildPanel();
-    settings.on('change', () => this.active && this.#draw(false));
+    settings.on('change', () => this.active && this.draw(false));
+    // Nobody looks at a hidden page: that saves the battery.
+    document.addEventListener('visibilitychange', () => { if (this.active) document.hidden ? this.review.rest() : this.draw(false); });
   }
 
   open() {
+    this.show();
+    const saved = read(SAVED);
+    this.load(saved?.uci ?? [], saved?.ply);
+    this.orient(this.side);
+  }
+  /** Takes over the board and the panel. */
+  show() {
     this.active = true;
+    this.shown = null;
     this.ui.board.hooks = { canPick: s => this.#canPick(s), targets: s => this.#here().legalFrom(s), onMove: (a, b) => this.#enter(a, b), onCancel() {} };
     this.ui.panel.replaceChildren(this.panel);
-    const saved = read(SAVED);
-    this.#load(saved?.uci ?? [], saved?.ply);
-    this.orient(this.side);
   }
   close() {
     if (!this.active) return;
@@ -53,23 +61,23 @@ export class LiveController {
   }
 
   /** Rebuilds the game from its moves; also how a wrong entry is taken back. */
-  #load(uci, ply = uci.length) {
-    this.game = GameSession.fromJSON({ id: this.game?.id ?? Date.now(), players: newPlayers(), startFen: undefined, uci, date: new Date().toISOString() });
+  load(uci, ply = uci.length) {
+    this.game = GameSession.fromJSON({ id: this.game?.id ?? Date.now(), players: this.players(), startFen: undefined, uci, date: new Date().toISOString() });
     this.ply = Math.min(ply, this.game.moves.length);
-    this.#trial = null;
-    this.#changed();
+    this.changed();
   }
-  #changed(animate) {
-    write(SAVED, this.game.moves.length ? { uci: this.game.uciMoves(), ply: this.ply } : null);
-    this.#draw(animate);
-  }
+  changed(animate) { this.keep(); this.draw(animate); }
+  /** What must survive a closed app. */
+  keep() { write(SAVED, this.game.moves.length ? { uci: this.game.uciMoves(), ply: this.ply } : null); }
+  players() { return newPlayers(); }
 
   // --- entering moves -----------------------------------------------------
   #trial;
   /** The game as it stands at the shown position, for legal moves. */
   #here() {
     if (this.ply === this.game.moves.length) return this.game;
-    return this.#trial ??= new GameSession({ players: this.game.players, startFen: this.game.fenAt(this.ply) });
+    const startFen = this.game.fenAt(this.ply);
+    return this.#trial?.startFen === startFen ? this.#trial : this.#trial = new GameSession({ players: this.game.players, startFen });
   }
   #canPick(square) {
     const g = this.#here();
@@ -77,40 +85,42 @@ export class LiveController {
   }
   #enter(from, to) {
     const g = this.#here(), ply = this.ply;
-    if (!g.needsPromotion(from, to)) return this.#play(from + to);
-    this.ui.board.askPromotion(g.turn, to).then(p => (p && this.active && this.ply === ply ? this.#play(from + to + p) : this.#draw()));
+    if (!g.needsPromotion(from, to)) return this.play(from + to);
+    this.ui.board.askPromotion(g.turn, to).then(p => (p && this.active && this.ply === ply ? this.play(from + to + p) : this.draw()));
     return true;
   }
-  #play(uci) {
+  play(uci) {
     const old = this.game.uciMoves();
     if (old[this.ply] === uci) { this.goto(this.ply + 1); return true; }          // same move again: just step on
     if (this.ply < old.length) {
       const ply = this.ply;
-      this.#load([...old.slice(0, ply), uci]);
-      toast(t('live.replaced', { n: old.length - ply }), 6000, { label: t('live.restore'), fn: () => this.active && this.#load(old) });
+      this.load([...old.slice(0, ply), uci]);
+      toast(t('live.replaced', { n: old.length - ply }), 6000, { label: t('live.restore'), fn: () => this.active && this.load(old) });
     } else {
       if (!this.game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })) return false;
       this.ply = this.game.moves.length;
-      this.#changed();
+      this.changed();
     }
     sound.forMove(this.game.moves.at(-1));
     return true;
   }
-  undo() { if (this.game.moves.length) this.#load(this.game.uciMoves(this.game.moves.length - 1)); }
+  undo() { if (this.game.moves.length) this.load(this.game.uciMoves(this.game.moves.length - 1)); }
   goto(ply) {
     this.ply = Math.max(0, Math.min(this.game.moves.length, ply));
-    this.#trial = null;
-    this.#changed();
+    this.changed();
   }
   step(d) { this.goto(this.ply + d); }
   orient(c) {
     this.side = c;
-    const { board, evalBar, top, bottom } = this.ui, { players } = this.game;
-    board.setOrientation(c);
-    evalBar.setOrientation(c);
-    bottom.setPlayer(players[c], c);
-    top.setPlayer(players[other(c)], other(c));
-    this.#draw(false);
+    this.ui.board.setOrientation(c);
+    this.ui.evalBar.setOrientation(c);
+    this.names();
+    this.draw(false);
+  }
+  names() {
+    const { players } = this.game, c = this.side;
+    this.ui.bottom.setPlayer(players[c], c);
+    this.ui.top.setPlayer(players[other(c)], other(c));
   }
   flip() { this.orient(other(this.side)); }
 
@@ -134,23 +144,31 @@ export class LiveController {
       g.over ? button(t('review'), () => end(), 'primary wide') : [
         h('p', {}, t('live.result')),
         h('div', { class: 'grid2' }, button(t('winW'), () => end('1-0')), button(t('winB'), () => end('0-1')), button(t('drawn'), () => end('1/2-1/2')), button(t('live.noResult'), () => end('*')))],
-      button(t('live.discard'), () => { d.close(); this.#load([]); }, 'link')), { cls: 'small' });
+      button(t('live.discard'), () => { d.close(); this.load([]); }, 'link')), { cls: 'small' });
   }
 
   // --- drawing ------------------------------------------------------------
-  #draw(animate = true) {
+  draw(animate = true) {
     if (!this.active) return;
-    const g = this.game, { board, top, bottom } = this.ui, m = g.moves[this.ply - 1], fen = g.fenAt(this.ply), map = parsePlacement(fen);
+    const g = this.game, { board, top, bottom } = this.ui, fen = g.fenAt(this.ply), map = parsePlacement(fen), shown = `${this.ply} ${g.uciMoves(this.ply).join(' ')}`;
     board.dots = settings.get('dots');
     board.setPosition(map, { animate: animate && settings.get('anim') });
-    board.setArrows([]);
     drawTrays(this.ui, g.moves.slice(0, this.ply), map);
-    for (const b of [top, bottom]) { b.setClock(null); b.setActive(!g.over && b.color === fen.split(' ')[1]); }
-    this.lines.replaceChildren();
+    for (const b of [top, bottom]) b.setActive(!this.over && b.color === fen.split(' ')[1]);
+    this.clocks();
+    if (shown !== this.shown) {            // otherwise what the engine has said about this position still holds
+      this.shown = shown;
+      board.setArrows([]);
+      this.lines.replaceChildren();
+      this.depth.textContent = '';
+    }
     this.#moment();
     this.#marks();
     this.review.follow(g, this.ply, settings.get('level'));
   }
+  /** Nobody is to move in the shown position. */
+  get over() { return this.game.over && this.ply === this.game.moves.length; }
+  clocks() { for (const b of [this.ui.top, this.ui.bottom]) b.setClock(null); }
   /** Review entry for a ply, if the running report already covers exactly that move. */
   #entry(ply) {
     const after = this.game.moves[ply - 1]?.after;
@@ -164,8 +182,8 @@ export class LiveController {
       check: m?.check ? findKing(parsePlacement(fen), fen.split(' ')[1]) : null, badge: r ? { square: m.to, ...CLASSES[r.kind] } : null,
     });
     const covered = g.moves.map((_, i) => this.#entry(i + 1)), whole = covered.every(Boolean) && this.report?.moves.length === g.moves.length;
-    this.list.render(g.moves, this.ply, covered.map(x => x?.kind), g.startTurn);
-    const acc = whole ? this.report.accuracy : {};
+    this.list.render(g.moves, this.ply, covered.map(x => x?.kind), g.startTurn, undefined, this.branch ?? undefined);
+    const acc = whole && this.branch == null ? this.report.accuracy : {};
     for (const c of ['w', 'b']) this.acc[c].textContent = acc[c] == null ? '–' : acc[c].toFixed(1);
     if (whole) this.graph.render(this.report.wins, this.report.moves, this.ply);
     else if (!g.moves.length) this.graph.render([50, 50], [], 0);
@@ -173,17 +191,21 @@ export class LiveController {
   /** What the last move was worth, in words. */
   #moment() {
     const g = this.game, m = g.moves[this.ply - 1], r = this.#entry(this.ply);
-    if (!m) this.text.replaceChildren(t('live.hello'));
-    else if (r) this.text.replaceChildren(kindIcon(r.kind), ' ', explain(m, r, g.moves[this.ply - 2], openingAt(m.after)?.name));
-    else this.text.replaceChildren(t('live.checking', { san: m.san }));
+    if (!m) this.text.replaceChildren(this.hello());
+    else if (r) this.text.replaceChildren(kindIcon(r.kind), ' ', this.ending(), explain(m, r, g.moves[this.ply - 2], openingAt(m.after)?.name));
+    else this.text.replaceChildren(this.ending(), t('live.checking', { san: m.san }));
     this.text.classList.toggle('bad', !!r && BAD.has(r.kind));
   }
+  /** Said before the first move. */
+  hello() { return t('live.hello'); }
+  /** Said about the end of the game, before the last move is judged. */
+  ending() { return ''; }
   #lines({ ply, lines, depth, final }) {
     if (!this.active || ply !== this.ply) return;
     const g = this.game, fen = g.fenAt(ply), score = scoreNow(g, ply, { lines, final });
     if (depth >= 10 || final) this.ui.evalBar.set(score);
     if (!lines.length) { this.lines.replaceChildren(h('p', { class: 'note' }, t(g.reason ? 'reason.' + g.reason : 'drawn'))); return; }
-    this.lines.replaceChildren(...lines.slice(0, 3).map(l => h('button', { type: 'button', class: 'ln', title: t('live.playLine'), onclick: () => this.#play(l.pv[0]) },
+    this.lines.replaceChildren(...lines.slice(0, 3).map(l => h('button', { type: 'button', class: 'ln', title: t('live.playLine'), onclick: () => this.play(l.pv[0]) },
       h('b', { class: winPercent(l.score) >= 50 ? 'light' : 'dark' }, formatScore(l.score)), h('span', {}, lineToSan(fen, l.pv)))));
     this.depth.textContent = t('live.depth', { n: depth });
     if (depth >= 10) { const u = lines[0].pv[0]; this.ui.board.setArrows([{ from: u.slice(0, 2), to: u.slice(2, 4), color: BEST }]); }
@@ -194,14 +216,14 @@ export class LiveController {
     this.lines = h('div', { class: 'lines' });
     this.depth = h('small');
     this.acc = { w: h('div', { class: 'cell light' }, '–'), b: h('div', { class: 'cell dark' }, '–') };
-    this.panel = h('div', { class: 'pane review-pane live-pane' },
-      h('header', { class: 'title' }, h('h1', {}, t('live.title')), this.depth, button(t('live.end'), () => this.finish(), 'link')),
+    this.panel = h('div', { class: 'pane review-pane live-pane' }, this.header(),
       h('div', { class: 'coach' }, this.text), this.lines,
       h('div', { class: 'r3 acc' }, h('span', { class: 'lab' }, t('rev.accuracy')), this.acc.w, this.acc.b),
       this.graph.root, this.list.root,
       h('div', { class: 'tools' },
         iconButton('first', t('first'), () => this.goto(0)), iconButton('prev', t('prev'), () => this.step(-1)),
-        iconButton('next', t('next'), () => this.step(1)), iconButton('undo', t('live.undo'), () => this.undo()),
+        iconButton('next', t('next'), () => this.step(1)), this.undoTool = iconButton('undo', t('live.undo'), () => this.undo()),
         iconButton('flip', t('flip'), () => this.flip()), iconButton('close', t('rev.back'), () => this.app.back())));
   }
+  header() { return h('header', { class: 'title' }, h('h1', {}, t('live.title')), this.depth, button(t('live.end'), () => this.finish(), 'link')); }
 }

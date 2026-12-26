@@ -1,25 +1,44 @@
-// A running review of a game that is still being entered. No DOM here.
-// Every position first gets the same standard search as Game Review, so marks
-// given live match the final report. After that the shown position is searched deeper.
+// A running review of a game that is still going on. No DOM here. Two engines work side by side:
+// one gives every position the same standard search as Game Review, so marks given live match the
+// final report; the other looks into the shown position, deeper and deeper for as long as it is shown.
 import { Emitter } from '../core/emitter.js';
-import { evaluate, known, search } from '../engine/evaluate.js';
+import { evaluate, known, explore } from '../engine/evaluate.js';
 import { buildReport, judgeMove } from './analyze.js';
 
-const DEEP = { nodes: 12e6, movetime: 25000, multipv: 3 };
+const LOOK = { movetime: 300000, multipv: 3 };
 
 /** Events: lines{ply,lines,depth}, move{after,entry} for the shown move, report for the whole game, fail */
 export class LiveReview extends Emitter {
-  constructor(engine) { super(); this.engine = engine; }
+  /** `marker` gives the marks, `thinker` looks at the shown position. */
+  constructor(marker, thinker) { super(); Object.assign(this, { marker, thinker }); }
 
   /** Tell it what is on the screen. Call after every change. */
   follow(game, ply, level) {
-    const key = `${game.startFen} ${game.uciMoves(ply).join(' ')}`;
-    if (key !== this.key) { this.key = key; this.deep = null; if (this.deepening) this.engine.stop(); }
-    Object.assign(this, { game, ply, level, running: true });
+    const moves = game.uciMoves(ply), key = `${game.startFen} ${moves.join(' ')}`, fresh = key !== this.key;
+    Object.assign(this, { game, ply, level, key, running: true });
+    if (fresh) {
+      this.#look();
+      // Older moves can wait: the shown one is judged first.
+      if (this.judging && ![key, `${game.startFen} ${moves.slice(0, -1).join(' ')}`].includes(this.judging)) this.marker.stop();
+    }
     this.#work();
   }
-  stop() { this.running = false; this.key = null; this.engine.stop(); }
+  /** Nobody is looking at the moment. */
+  rest() { this.key = null; this.thinker.stop(); }
+  stop() { this.running = false; this.key = null; this.marker.stop(); this.thinker.quit(); }
 
+  // --- the shown position ---------------------------------------------------
+  async #look() {
+    const { game, ply, level, key } = this, over = known(game, ply, level), mine = () => this.running && this.key === key;
+    this.seen = false;           // whether the thinker has said anything about this position
+    this.thinker.stop();
+    if (over && !over.lines.length) { this.emit('lines', { ply, ...over }); return; }
+    try {
+      await explore(this.thinker, game, ply, { ...LOOK, onInfo: r => { if (mine()) { this.seen = true; this.emit('lines', { ply, ...r }); } } });
+    } catch (e) { if (mine()) console.warn(e); }       // then the marker's search is what there is to show
+  }
+
+  // --- marks ----------------------------------------------------------------
   /** The shown position, then the one before it, then the rest from the end backwards. */
   #missing() {
     const { game, ply, level } = this, n = game.moves.length;
@@ -32,24 +51,21 @@ export class LiveReview extends Emitter {
     try {
       while (this.running) {
         const { game, ply, level, key } = this, i = this.#missing(), mine = () => this.running && this.key === key;
-        if (i !== undefined) {
-          const e = await evaluate(this.engine, game, i, { level, onInfo: r => i === ply && mine() && this.emit('lines', { ply, ...r }) });
-          misses = e.aborted && mine() ? misses + 1 : 0;
-          if (misses > 2) throw new Error('engine gives no answer');
-          if (i === ply || i === ply - 1) await this.#single(game, ply, level);
+        const show = r => i === ply && mine() && !this.seen && this.emit('lines', { ply, ...r });
+        if (i === undefined) {
+          await this.#report();
+          if (this.game === game && this.key === key && this.level === level) break;
           continue;
         }
-        const e = known(game, ply, level);
-        if (mine() && !this.deep) this.emit('lines', { ply, ...e });
-        await this.#report();
-        if (!mine()) continue;
-        if (this.deep === 'done' || e.final && !e.lines.length) break;
-        this.deep = this.deepening = true;
-        const res = await search(this.engine, game, ply, { ...DEEP, onInfo: r => mine() && r.depth > e.depth && this.emit('lines', { ply, ...r }) });
-        this.deepening = false;
-        if (mine() && !res.aborted) this.deep = 'done';
+        this.judging = `${game.startFen} ${game.uciMoves(i).join(' ')}`;
+        const e = await evaluate(this.marker, game, i, { level, onInfo: show });
+        this.judging = null;
+        misses = e.aborted && mine() ? misses + 1 : 0;
+        if (misses > 2) throw new Error('engine gives no answer');
+        if (!e.aborted) show(e);
+        if (i === ply || i === ply - 1) await this.#single(game, ply, level);
       }
-    } catch (error) { this.emit('fail', error); } finally { this.busy = this.deepening = false; }
+    } catch (error) { this.emit('fail', error); } finally { this.busy = false; this.judging = null; }
   }
   /** While older moves still wait for their turn, judge the shown one alone. */
   async #single(game, ply, level) {

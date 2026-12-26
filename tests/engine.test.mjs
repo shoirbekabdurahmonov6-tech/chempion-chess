@@ -56,7 +56,7 @@ test('evaluation is fair: same answer every time, and no favourite colour', asyn
 });
 test('live analysis gives the same verdicts as Game Review', async () => {
   const uci = 'e2e4 e7e5 g1f3 d7d6 d2d4 c8g4 d4e5 g4f3 d1f3 d6e5 f1c4 g8f6 f3b3 f6e4'.split(' ');
-  const live = new LiveReview(new Engine(ANALYST, nodeWorker)), g = new GameSession({ players: { w: {}, b: {} } }), single = [];
+  const live = new LiveReview(new Engine(ANALYST, nodeWorker), new Engine(ANALYST, nodeWorker)), g = new GameSession({ players: { w: {}, b: {} } }), single = [];
   live.on('move', x => single.push(x.entry.kind));
   const next = () => new Promise((ok, no) => { const off = live.on('report', r => { off(); ok(r); }); live.on('fail', no); });
   let report;

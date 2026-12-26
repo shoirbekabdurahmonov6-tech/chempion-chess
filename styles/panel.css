@@ -64,6 +64,15 @@
 .ln span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc .cell { padding: 3px 0; border-radius: 6px; font-weight: 700; }
 
+/* watching a game between two others */
+.eyes { display: inline-flex; align-items: center; gap: 4px; }
+.air { display: flex; align-items: center; gap: 10px; flex: none; color: var(--muted); font-size: 16px; white-space: nowrap; }
+.air b { display: flex; align-items: center; gap: 6px; color: var(--ink); } .air b::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #e5432d; animation: air 1.6s ease-in-out infinite alternate; }
+@keyframes air { from { opacity: .45; } }
+.watch-pane .title { min-height: 34px; } .watch-pane .title .btn { flex: none; min-height: 34px; padding: 2px 11px; white-space: nowrap; }
+.mv.own { color: var(--accent); font-style: italic; } .mv.own.on { color: var(--accent-ink); }
+.status { position: relative; } .status .eyes { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-weight: 500; }
+
 /* Phones: the parts of the panel stand in one column with the table (order 5), buttons at the bottom. */
 @container (max-width: 859px) and (max-aspect-ratio: 5/4) {
   .panel, .pane { display: contents; }
@@ -90,6 +99,9 @@
 @container (max-width: 859px) and (min-aspect-ratio: 6/11) and (max-aspect-ratio: 5/4) {
   .lines { min-height: 28px; } .live-pane .ln:nth-child(n+2) { display: none; }
 }
+
+/* narrow side panels: the way back needs the room */
+@container (max-width: 1150px) and (min-aspect-ratio: 5/4) { .watch-pane.away .title small { display: none; } }
 
 @container (max-height: 520px) and (min-aspect-ratio: 5/4) {
   .panel { padding: 7px; border-width: 1.5px; }
