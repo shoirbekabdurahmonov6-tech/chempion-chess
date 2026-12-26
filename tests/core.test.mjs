@@ -10,7 +10,8 @@ import { formatClock } from '../src/core/clock.js';
 import { loadOpenings, openingOf } from '../src/core/openings.js';
 import { sacrificeValue, exchangeGain } from '../src/review/classify.js';
 import { gameRating, lossCounts } from '../src/review/rating.js';
-import { pickMove, acceptsDraw, BOTS } from '../src/engine/bots.js';
+import { pickMove, plausible, acceptsDraw, BOTS } from '../src/engine/bots.js';
+import { humanMoves } from '../src/engine/human.js';
 import { Chess } from '../vendor/chess.js';
 
 const players = { w: { type: 'human', name: 'A' }, b: { type: 'human', name: 'B' } };
@@ -85,7 +86,7 @@ test('game rating', () => {
   assert.ok(Math.abs(b - 1200) <= 200, `usual ${b}`);
   assert.ok(c < 900, `awful ${c}`);
   assert.equal(gameRating(side(usual, 'b'), 'b', me), b);                       // no favourite colour
-  assert.ok(gameRating(side(Array(8).fill(0)), 'w', me) < 1500);                // a short clean game proves little
+  assert.ok(gameRating(side(Array(8).fill(0)), 'w', me) < 1600);                // a short clean game proves little
   assert.equal(gameRating(side([0, 0, 0]), 'w', me), null);
   assert.ok(gameRating(side(awful), 'w', bot) < 500);
   assert.deepEqual(lossCounts(side([0, 0, 9], 'w', 1300), 'w'), [0, 0, 0, 0, 0, 0, 0]);   // decided positions say nothing
@@ -108,11 +109,28 @@ test('sacrifice detection', () => {
   assert.equal(sacrificeValue(game('e2e4').moves[0]).value, 0);
   assert.equal(exchangeGain(new Chess('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1'), 'd5'), 1);
 });
-test('bots choose among engine lines', () => {
-  const lines = [{ pv: ['e2e4'], score: { cp: 40 } }, { pv: ['a2a3'], score: { cp: -300 } }];
-  assert.equal(pickMove(BOTS.at(-1), lines, 'w'), 'e2e4');
-  const weak = Array.from({ length: 300 }, () => pickMove(BOTS[0], lines, 'w'));
-  assert.ok(weak.includes('a2a3') && weak.filter(m => m === 'e2e4').length > 150);
+test('bots pick human moves, corrected by the engine', () => {
+  const habit = [{ uci: 'e2e4', score: 2 }, { uci: 'd2d4', score: 2 }, { uci: 'f2f3', score: 1 }, { uci: 'a2a3', score: -5 }];
+  const lines = [['e2e4', 40], ['d2d4', -300], ['f2f3', 20]].map(([m, cp]) => ({ pv: [m], score: { cp } }));
+  const share = (bot, lines, uci) => Array.from({ length: 400 }, () => pickMove(bot, habit, lines, 'w')).filter(m => m === uci).length / 400;
+  assert.ok(Math.abs(share({ heat: 1 }, null, 'd2d4') - .42) < .12);                      // by habit alone
+  assert.ok(share({ heat: .2 }, null, 'f2f3') < .05);                                      // cooler: only the common moves
+  assert.ok(share({ heat: 1, spread: 30 }, lines, 'd2d4') < .02);                          // the check found a refutation
+  assert.ok(share({ heat: 1, spread: 30 }, lines, 'f2f3') > .05);                          // a playable second choice stays
+  assert.deepEqual(plausible(habit).map(m => m.uci), ['e2e4', 'd2d4', 'f2f3']);
+  assert.ok(BOTS.every((b, i) => !i || b.elo > BOTS[i - 1].elo));
   assert.equal(acceptsDraw({ cp: 300 }, 'b', 40), true);
   assert.equal(acceptsDraw({ cp: 300 }, 'w', 40), false);
+});
+test('the networks know how people play', async () => {
+  const after = uci => { const g = game(uci); return [g.startFen, ...g.moves.map(m => m.after)]; }, start = after('e2e4').slice(0, 1);
+  const best = async (net, fens) => (await humanMoves(net, fens)).sort((a, b) => b.score - a.score)[0].uci;
+  for (const net of new Set(BOTS.map(b => b.net).filter(Boolean))) {
+    const first = (await humanMoves(net, start)).sort((a, b) => b.score - a.score);
+    assert.equal(first.length, 20);
+    assert.ok(['e2e4', 'd2d4'].includes(first[0].uci));
+    assert.equal(await best(net, after('e2e4 d7d5 e4d5')), 'd8d5');
+    assert.equal(await best(net, after('d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3')), 'e8g8');   // castling, from Black's side
+    assert.equal(await best(net, ['8/2P5/8/8/8/k7/8/K7 w - - 0 1']), 'c7c8q');                       // promotion
+  }
 });

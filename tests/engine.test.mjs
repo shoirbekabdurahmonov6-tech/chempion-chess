@@ -9,6 +9,7 @@ import { explain, lineToSan } from '../src/review/coach.js';
 import { LiveReview } from '../src/review/live.js';
 import { evaluate, search, mirrorFen, scoreOf } from '../src/engine/evaluate.js';
 import { BAD } from '../src/review/classify.js';
+import { BOTS, botMove } from '../src/engine/bots.js';
 import { nodeWorker } from './helpers.mjs';
 
 test('Opera Game review finds the famous sacrifices', async () => {
@@ -32,6 +33,14 @@ test('a quick win over a weak bot does not make a master', async () => {
   assert.ok(rating.w >= 1100 && rating.w <= 1500, `human ${rating.w}`);
   assert.ok(rating.b >= 300 && rating.b <= 600, `bot ${rating.b}`);
   assert.deepEqual(phase.middle, { w: null, b: null });     // the game was decided long before
+});
+test('every bot answers with a legal move, even when its network cannot load', async () => {
+  const engine = new Engine(PLAYER, nodeWorker);
+  const g = GameSession.fromJSON(pgnToGame('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 *'));
+  const legal = g.chess.moves({ verbose: true }).map(m => m.lan);
+  for (const bot of [...BOTS, { ...BOTS[0], net: 'missing' }, { ...BOTS[7], net: 'missing' }]) {
+    assert.ok(legal.includes(await botMove(engine, bot, g)), bot.name);
+  }
 });
 test('a finished position cannot freeze the engine', async () => {
   const e = new Engine(PLAYER, nodeWorker);

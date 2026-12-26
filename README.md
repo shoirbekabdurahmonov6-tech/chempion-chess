@@ -20,6 +20,7 @@ Boshqa odam bilan onlayn oʻyin uchun kichik server bor (`server/`, Cloudflare W
 | Qism | Litsenziya |
 |---|---|
 | Stockfish 19 Lite (`vendor/stockfish-19`), Stockfish 10 (`vendor/stockfish`) | GPL v3. Ilovani tarqatganda litsenziya matni va manba havolasi qolishi shart |
+| Maia 1100 va Maia 1900 (`vendor/maia`), botlarning odamdek yurishi uchun | GPL v3, shart xuddi shunday |
 | chess.js (`vendor/chess.js`) | BSD-2 |
 | lichess-org/chess-openings (`data/openings.txt`) | CC0 |
 | uqr (`vendor/uqr.js`), QR kod | MIT |
