@@ -126,4 +126,19 @@ test('a mark that a far longer look contradicts is corrected, and nobody is blam
   g.undo(1); g.move({ from: 'f7', to: 'f6' });
   assert.deepEqual(await kinds('normal', [0, 0], [180, 180], 180), ['excellent']);              // and this time that was known before the move
 });
+test('the shown move is marked before the deep search takes the cores, and the depth never falls back', async () => {
+  const g = new GameSession({ players: { w: {}, b: {} } }), log = [], depths = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  for (const u of ['b2b3', 'g7g6']) g.move({ from: u.slice(0, 2), to: u.slice(2, 4) });
+  const look = depth => ({ depth, nodes: 1e4, lines: [{ score: { cp: 0 }, pv: ['b1c3'], depth }] });
+  const marker = { stop() {}, analyse: async () => { log.push('search'); await wait(20); log.push('found'); return look(14); } };
+  const thinker = { stop() {}, quit() {}, analyse: async ({ onInfo }) => { log.push('deep'); for (const d of [1, 9, 14, 20]) onInfo(look(d)); } };
+  const live = new LiveReview(marker, thinker);
+  live.on('lines', x => depths.push(x.depth));
+  live.follow(g, 2, 'fast');
+  await wait(200);
+  live.stop();
+  assert.deepEqual(log.slice(0, 5), ['search', 'found', 'search', 'found', 'deep']);
+  assert.equal(log.filter(x => x === 'deep').length, 1);
+  assert.deepEqual(depths, [14, 14, 20]);
+});
 test.after(() => setTimeout(() => process.exit(), 100));

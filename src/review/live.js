@@ -1,6 +1,8 @@
 // A running review of a game that is still going on. No DOM here. Two engines work side by side:
 // one gives every position the same standard search as Game Review, so marks given live match the
 // final report; the other looks into the shown position, deeper and deeper for as long as it is shown.
+// They take turns: the shown move is marked first, with the device to itself. On a phone the many threads of the
+// second engine would otherwise push the first one onto a slow core, and a mark would take several times as long.
 import { Emitter } from '../core/emitter.js';
 import { winPercent } from '../core/eval-math.js';
 import { evaluate, known, recall, remember, explore, scoreOf, BUDGET } from '../engine/evaluate.js';
@@ -12,6 +14,7 @@ const LOOK = { movetime: 300000, multipv: 3 };
 // player, the positions before and after are then looked at just as long: they may have been misjudged in the same way.
 const APART = 4;
 const long = level => level + '+';
+const first = new WeakMap();         // corrected score -> what the standard search had said
 const wins = e => winPercent(scoreOf(e));
 const lineOf = (game, ply) => `${game.startFen} ${game.uciMoves(ply).join(' ')}`;
 
@@ -25,7 +28,10 @@ export class LiveReview extends Emitter {
     const key = lineOf(game, ply), fresh = key !== this.key;
     Object.assign(this, { game, ply, level, key, running: true });
     if (fresh) {
-      this.#look();
+      Object.assign(this, { looked: false, seen: false, depth: 0 });      // seen: whether the thinker has said anything about this position
+      this.thinker.stop();
+      const e = known(game, ply, level);
+      if (e) this.#show(e);
       // Older moves can wait: the shown one is judged first.
       if (this.judging && ![key, ply && lineOf(game, ply - 1)].includes(this.judging)) this.marker.stop();
     }
@@ -36,16 +42,17 @@ export class LiveReview extends Emitter {
   stop() { this.running = false; this.key = null; this.marker.stop(); this.thinker.quit(); }
 
   // --- the shown position ---------------------------------------------------
+  #show(r) { this.depth = r.depth; this.emit('lines', { ply: this.ply, ...r }); }
+  /** Called once the shown move has its mark. */
   async #look() {
-    const { game, ply, level, key } = this, over = known(game, ply, level), mine = () => this.running && this.key === key;
-    this.seen = false;           // whether the thinker has said anything about this position
-    this.thinker.stop();
-    if (over && !over.lines.length) { this.emit('lines', { ply, ...over }); return; }
+    const { game, ply, level, key } = this, mine = () => this.running && this.key === key;
+    if (!key || this.looked) return;
+    this.looked = true;
+    if (known(game, ply, level)?.lines.length === 0) return;             // the game is over
     try {
       await explore(this.thinker, game, ply, { ...LOOK, onInfo: r => {
         if (!mine()) return;
-        this.seen = true;
-        this.emit('lines', { ply, ...r });
+        if (r.depth >= this.depth) { this.seen = true; this.#show(r); }   // it starts from the beginning: wait until it has caught up
         if (r.nodes < BUDGET[long(level)]) return;
         remember(game, ply, long(level), { lines: r.lines, depth: r.depth });
         if (this.judging === key + long('')) this.marker.stop();       // it was about to find out the same
@@ -79,16 +86,23 @@ export class LiveReview extends Emitter {
       while (this.running) {
         const { game, ply, level, key } = this, n = game.moves.length, mine = () => this.running && this.key === key;
         const near = this.#task([ply, ply - 1].filter(i => i >= 0));
-        if (!near && await this.#single()) continue;
+        if (near?.level !== level) {                 // nothing left but corrections, and those can wait
+          this.#look();
+          if (await this.#single()) continue;
+        }
         const task = near ?? this.#task(Array.from({ length: n + 1 }, (_, i) => n - i));
         if (!task) { if (await this.#report()) break; else continue; }
         if (task.to) {
-          for (let i = task.from; i <= task.to; i++) remember(game, i, level, { ...recall(game, i, long(level)), corrected: true });
+          for (let i = task.from; i <= task.to; i++) {
+            const e = { ...recall(game, i, long(level)), corrected: true };
+            first.set(e, recall(game, i, level));
+            remember(game, i, level, e);
+          }
           this.corrections++;
           continue;
         }
         const { i } = task;
-        const show = r => i === ply && mine() && !this.seen && this.emit('lines', { ply, ...r });
+        const show = r => i === ply && mine() && !this.seen && r.depth >= this.depth && this.#show(r);
         this.judging = lineOf(game, i) + task.level.slice(level.length);
         const e = await evaluate(this.marker, game, i, { level: task.level, onInfo: show });
         this.judging = null;
@@ -96,14 +110,17 @@ export class LiveReview extends Emitter {
         if (misses > 2) throw new Error('engine gives no answer');
         if (!e.aborted) show(e);
       }
-    } catch (error) { this.emit('fail', error); } finally { this.busy = false; this.judging = null; }
+    } catch (error) { this.emit('fail', error); this.#look(); } finally { this.busy = false; this.judging = null; }
   }
   /** While older moves still wait for their turn, judges the shown one alone. Returns true when that is news. */
   async #single() {
     const { game, ply, level, key, corrections } = this, state = `${level} ${corrections} ${key}`, m = game.moves[ply - 1];
     if (!m || state === this.judged) return false;
     this.judged = state;
-    this.emit('move', { after: m.after, entry: await judgeMove(game, ply - 1, known(game, ply - 1, level), known(game, ply, level)) });
+    let [a, b] = [ply - 1, ply].map(i => known(game, i, level));
+    // Scores from a long and a standard look do not compare. Until the other one is checked too, the two standard ones give the mark.
+    if (!a.corrected !== !b.corrected) [a, b] = [a, b].map(e => first.get(e) ?? e);
+    this.emit('move', { after: m.after, entry: await judgeMove(game, ply - 1, a, b) });
     return true;
   }
   /** Returns true when there is nothing new since the last report. */

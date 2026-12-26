@@ -101,6 +101,7 @@ export class ReviewController {
       const stored = await db.get('games', this.saved.id) ?? this.saved;
       db.put('games', { ...stored, evals: { level, version: EVAL_VERSION, list }, accuracy: report.accuracy });
       this.showReport();
+      engines.analyst.ready().catch(() => {});         // so that the first own move need not wait for the engine to start
     } catch (e) {
       if (e.name === 'AbortError') return;
       console.error(e);
