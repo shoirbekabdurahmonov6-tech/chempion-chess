@@ -21,6 +21,7 @@ const I = {
   save: 'M12 4v12M12 16l-5-5M12 16l5-5M4 20h16', chart: 'M4 20V4M4 20h16M8 16l4-5 3 3 5-7', gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 12l2-1.5-2-3.5-2.4.8-1.600-1L14.5 4h-5L9 6.8l-1.600 1L5 7l-2 3.5L5 12l-2 1.5L5 17l2.4-.8 1.600 1 .5 2.8h5l.5-2.8 1.600-1 2.4.8 2-3.5z',
   menu: 'M4 7h16M4 12h16M4 17h16', flag: 'M6 21V4M6 4h12l-3 4 3 4H6', equal: 'M5 9h14M5 15h14', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   plus: 'M12 5v14M5 12h14', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', text: 'M5 4h14v16H5zM9 9h6M9 13h6',
+  people: 'M9 11.5a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM2.5 20c0-3.7 2.8-5.8 6.5-5.8s6.5 2.1 6.5 5.8M16 4.4a3.7 3.7 0 0 1 0 6.8M18 14.7c2.2.8 3.5 2.6 3.5 5.3', exit: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 };
 export function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -38,6 +39,12 @@ export function toolButton(name, label, short, onclick) {
   return b;
 }
 export const button = (label, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, onclick }, label);
+
+/** A row of mutually exclusive choices. */
+export function choice(name, options, value, onpick, cls = '') {
+  return h('div', { class: 'choice ' + cls, role: 'radiogroup', 'aria-label': name }, options.map(([v, label]) =>
+    h('label', {}, h('input', { type: 'radio', name, id: `${name}-${v}`, value: v, checked: v === value, onchange: () => onpick(v) }), h('span', {}, label))));
+}
 
 /** Modal window. Returns {el, close, closed:Promise<value>}. */
 export function dialog(title, body, { cls = '', onclose } = {}) {

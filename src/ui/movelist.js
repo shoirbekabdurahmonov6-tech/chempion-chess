@@ -8,8 +8,9 @@ export class MoveList {
     this.root = h('div', { class: 'moves', role: 'list', tabindex: 0, 'aria-label': 'PGN' });
     this.root.addEventListener('click', e => { const p = e.target.closest('[data-ply]')?.dataset.ply; if (p) onpick(+p); });
   }
-  render(moves, current, kinds, startTurn = 'w') {
-    if (!moves.length) { this.root.replaceChildren(h('p', { class: 'empty' }, t('noMoves'))); return; }
+  /** `empty`: what to say before the first move. */
+  render(moves, current, kinds, startTurn = 'w', empty = t('noMoves')) {
+    if (!moves.length) { this.root.replaceChildren(h('p', { class: 'empty' }, empty)); return; }
     const shift = startTurn === 'b' ? 1 : 0, rows = [];
     moves.forEach((m, i) => {
       const k = i + shift;

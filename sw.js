@@ -1,13 +1,14 @@
 // Offline copy of the hosted app. `npm run release` fills in VERSION and FILES.
 // A new version is downloaded whole in the background and takes over when the
 // player agrees (or on the next start), so old and new files never mix.
-const VERSION = 'ccuz-9cdc2dab4e';
+const VERSION = 'ccuz-85fe19ce9a';
 const FILES = [
   './',
   'manifest.webmanifest',
   'assets/apple-touch-icon.png',
   'assets/fonts/dseg7.woff2',
   'assets/fonts/roboto-condensed.woff2',
+  'assets/google-g.svg',
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/icon-maskable-512.png',
@@ -16,6 +17,7 @@ const FILES = [
   'src/app/designs.js',
   'src/app/dialogs.js',
   'src/app/live.js',
+  'src/app/online.js',
   'src/app/play.js',
   'src/app/review.js',
   'src/core/board-map.js',
@@ -23,6 +25,8 @@ const FILES = [
   'src/core/emitter.js',
   'src/core/eval-math.js',
   'src/core/hash.js',
+  'src/core/ladder.js',
+  'src/core/names.js',
   'src/core/openings.js',
   'src/core/premove.js',
   'src/engine/bots.js',
@@ -34,6 +38,9 @@ const FILES = [
   'src/i18n/index.js',
   'src/i18n/uz.js',
   'src/main.js',
+  'src/net/account.js',
+  'src/net/config.js',
+  'src/net/room.js',
   'src/platform.js',
   'src/review/analyze.js',
   'src/review/classify.js',
@@ -103,6 +110,7 @@ const FILES = [
   'vendor/stockfish/stockfish.wasm.js',
   'vendor/stockfish-19/stockfish-19-lite-single.js',
   'vendor/stockfish-19/stockfish-19-lite-single.wasm',
+  'vendor/uqr.js',
 ];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))))));

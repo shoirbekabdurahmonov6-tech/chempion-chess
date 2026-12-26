@@ -20,6 +20,7 @@
 .nav .btn { flex: 3.4 1 0; padding: 3px 8px; font-size: 17px; line-height: 1.1; }
 .status { flex: none; min-height: 36px; display: grid; place-items: center; padding: 4px 10px; border: 1.5px solid var(--line); border-radius: var(--r); font-weight: 600; text-align: center; line-height: 1.2; }
 .status.mine { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ask { flex: none; display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 3px 3px 3px 12px; border: 1.5px solid var(--accent); border-radius: var(--r); font-weight: 600; line-height: 1.2; } .ask span { flex: 1; } .ask .btn { flex: none; min-height: 40px; }
 .opening { color: var(--muted); font-size: 14.5px; line-height: 1.25; }
 
 .moves { position: relative; flex: 1 1 0; min-height: 60px; overflow-y: auto; padding: 8px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--inset); font-size: 18px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -71,7 +72,7 @@
   .moves { order: 2; flex: none; min-height: 0; height: 36px; display: flex; align-items: center; padding: 0 8px; border: 0; border-radius: 0; background: var(--inset); overflow: auto hidden; scrollbar-width: none; font-size: 17px; }
   .mv-row { display: flex; flex: none; margin-right: 7px; } .no { font-size: 15px; } .mv { padding: 3px 5px; } .empty { padding: 0 4px; }
   .status { order: 6; min-height: 24px; padding: 0 10px; border: 0; font-size: 17px; } .status.mine { background: none; color: var(--accent); }
-  .play-pane:has(.grid2:not([hidden])) .status { display: none; }
+  .play-pane:has(.grid2:not([hidden])) .status { display: none; } .ask { order: 6; margin: 0 8px; }
   .play-pane .grid2 { order: 7; margin: 0 8px; }
   .tools { order: 9; margin: 0 6px; } .ib:has(small) { height: 54px; }
   .advice { order: 8; margin: 0 8px; } .nav { order: 9; margin: 0 8px; }
@@ -94,7 +95,7 @@
   .panel { padding: 7px; border-width: 1.5px; }
   .pane { gap: 5px; }
   .play-pane .title, .opening, .tools.more { display: none; }
-  .btn, .status { min-height: 34px; padding: 3px 8px; }
+  .btn, .status { min-height: 34px; padding: 3px 8px; } .ask { min-height: 38px; padding-left: 8px; font-size: 15px; } .ask .btn { min-height: 32px; }
   .title h1 { font-size: 17px; } .title .ib { height: 30px; min-width: 30px; }
   .ib:has(small) { height: 44px; } .ib small { font-size: 10.5px; }
   .nav .ib { height: 42px; min-width: 30px; } .nav .btn { font-size: 15px; } .advice .btn { min-height: 34px; font-size: 14.5px; }

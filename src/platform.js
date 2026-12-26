@@ -32,6 +32,9 @@ export async function registerOffline(onUpdate) {
   } catch (e) { console.warn('offline copy unavailable', e); }
 }
 
+/** A browser inside another app (Telegram, Instagram): Google lets nobody sign in there. Only a hint, these names change. */
+export const insideApp = () => /; wv\)|FBA[NV]|Instagram|Telegram/.test(navigator.userAgent);
+
 /** Full screen, where the browser allows it (not on iPhone). */
 export const canFullscreen = () => !!document.fullscreenEnabled;
 export const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
@@ -47,3 +50,33 @@ export function installWay() {
   return promptEvent ? 'prompt' : isApple() && location.protocol === 'https:' ? 'manual' : null;
 }
 export function install() { const e = promptEvent; promptEvent = null; return e?.prompt(); }
+
+/**
+ * Tells `fn` when the player turns to another tab, window or app (true) and when they are back (false).
+ * A page cannot see more than that: no screenshots, and no windows that never take the focus.
+ * In doubt the player is here. Returns a function that ends the watch.
+ */
+export function watchPresence(fn) {
+  let out = false, timer;
+  const tell = v => { clearTimeout(timer); if (v !== out) fn(out = v); }, look = () => tell(document.hidden), here = () => tell(false);
+  const watch = {
+    visibilitychange: look, pageshow: look, focus: look, pointerdown: here, keydown: here, pagehide: () => tell(true),
+    // Another window beside this one. A message that pops up for a moment is not leaving.
+    blur() { clearTimeout(timer); timer = setTimeout(() => document.hasFocus() || tell(true), 1000); },
+  };
+  for (const [e, f] of Object.entries(watch)) addEventListener(e, f, true);
+  look();
+  return () => { clearTimeout(timer); for (const [e, f] of Object.entries(watch)) removeEventListener(e, f, true); };
+}
+
+let lock = null, awake = false;
+/** Keeps the screen of a phone on while somebody waits for an opponent's move. */
+export function keepAwake(on) {
+  awake = on;
+  if (on) hold(); else { lock?.release().catch(() => {}); lock = null; }
+}
+async function hold() {
+  if (!awake || lock || document.hidden) return;
+  try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch { /* not allowed, or an old browser */ }
+}
+document.addEventListener('visibilitychange', hold);
