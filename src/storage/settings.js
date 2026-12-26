@@ -5,7 +5,7 @@ const KEY = 'ccuz.settings';
 const DEFAULTS = {
   lang: 'uz', theme: 'camo', pieces: null, evalBar: true, premove: true, dots: true, autoQueen: false,
   sound: true, coords: true, anim: true, tray: 'lost', level: 'normal',
-  myElo: 1200, mode: 'bot', bot: 'bekzod', color: 'w', time: '10+0',
+  myElo: 1200, mode: 'bot', bot: 1000, color: 'w', time: '10+0',
   netRated: true, netTime: '10+0', netColor: 'random',
 };
 export function read(key, fallback = null) {

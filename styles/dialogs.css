@@ -22,9 +22,8 @@ input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 .bots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-.bot span { display: grid; grid-template: auto auto / 40px 1fr; column-gap: 8px; align-items: center; padding: 6px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--btn); color: var(--btn-ink); cursor: pointer; line-height: 1.15; }
-.bot .pc { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 6px; background-color: var(--b-light); } .bot b { align-self: end; overflow: hidden; text-overflow: ellipsis; } .bot small { align-self: start; opacity: .75; }
-@media (max-width: 480px) { .bot span { grid-template: 38px auto auto / 1fr; justify-items: center; text-align: center; } .bot .pc { grid-row: 1; width: 36px; height: 36px; } }
+.bot span { display: flex; align-items: center; justify-content: center; gap: min(8px, 2vw); min-height: 46px; padding: 4px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--btn); color: var(--btn-ink); font-size: 18px; cursor: pointer; }
+.bot b { flex: none; } .bot .pc { flex: 0 1 36px; aspect-ratio: 1; border-radius: 6px; background-color: var(--b-light); }
 .set { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; } .set.col { flex-direction: column; align-items: stretch; gap: 7px; cursor: default; }
 .switch { appearance: none; flex: none; width: 50px; height: 29px; margin: 0; border: 1.5px solid var(--line); border-radius: 15px; background: var(--inset); cursor: pointer; position: relative; }
 .switch::before { content: ''; position: absolute; left: 4px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: .15s; }

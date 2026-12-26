@@ -1,4 +1,5 @@
-// Bot opponents. Every bot is plain data, so adding one means adding a row.
+// Bot opponents. They have no names: a bot is known by its rating. Every bot is plain data, so adding one
+// means adding a row, in the order of the ratings.
 //  net     whose habits it has: a network that learned from players of that level (human.js)
 //  heat    how freely it picks among the moves such players make: 1 = as often as they do, lower = the common ones more often
 //  depth   how far it checks those moves with the engine; without it the bot trusts its first impression
@@ -10,17 +11,18 @@ import { loadOpenings, bookWeight } from '../core/openings.js';
 import { humanMoves } from './human.js';
 
 export const BOTS = [
-  { id: 'umid',   name: 'Umid',     elo: 400,  piece: 'P', net: 'maia-1100', heat: 1.55 },
-  { id: 'laylo',  name: 'Laylo',    elo: 700,  piece: 'P', net: 'maia-1100', heat: 1.08 },
-  { id: 'bekzod', name: 'Bekzod',   elo: 1000, piece: 'N', net: 'maia-1100', heat: .73 },
-  { id: 'nodira', name: 'Nodira',   elo: 1200, piece: 'N', net: 'maia-1900', heat: .78 },
-  { id: 'jasur',  name: 'Jasur',    elo: 1500, piece: 'B', net: 'maia-1900', heat: .8, depth: 4, spread: 600 },
-  { id: 'malika', name: 'Malika',   elo: 1800, piece: 'B', net: 'maia-1900', heat: .8, depth: 4, spread: 130 },
-  { id: 'sardor', name: 'Sardor',   elo: 2100, piece: 'R', net: 'maia-1900', heat: .8, depth: 6, spread: 52 },
-  { id: 'kamola', name: 'Kamola',   elo: 2400, piece: 'Q', net: 'maia-1900', heat: .8, depth: 11, spread: 40 },
-  { id: 'champ',  name: 'Chempion', elo: 3000, piece: 'K', depth: 22, movetime: 1500 },
+  { elo: 400,  piece: 'P', net: 'maia-1100', heat: 1.55 },
+  { elo: 700,  piece: 'P', net: 'maia-1100', heat: 1.08 },
+  { elo: 1000, piece: 'N', net: 'maia-1100', heat: .73 },
+  { elo: 1200, piece: 'N', net: 'maia-1900', heat: .78 },
+  { elo: 1500, piece: 'B', net: 'maia-1900', heat: .8, depth: 4, spread: 600 },
+  { elo: 1800, piece: 'B', net: 'maia-1900', heat: .8, depth: 4, spread: 130 },
+  { elo: 2100, piece: 'R', net: 'maia-1900', heat: .8, depth: 6, spread: 52 },
+  { elo: 2400, piece: 'Q', net: 'maia-1900', heat: .8, depth: 11, spread: 40 },
+  { elo: 3000, piece: 'K', depth: 22, movetime: 1500 },
 ];
-export const botById = id => BOTS.find(b => b.id === id) ?? BOTS[2];
+/** The bot of this rating, or the nearest one: a game or a choice saved earlier may name a rating that is gone. */
+export const botOf = elo => BOTS.reduce((a, b) => (Math.abs(b.elo - elo) < Math.abs(a.elo - elo) ? b : a), BOTS[2]);
 
 const value = s => ('mate' in s ? Math.sign(s.mate || 1) * (3000 - Math.min(20, Math.abs(s.mate)) * 10) : Math.max(-2000, Math.min(2000, s.cp)));
 

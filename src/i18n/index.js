@@ -10,3 +10,6 @@ export function t(key, vars) {
   if (typeof v !== 'string') return key;
   return vars ? v.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : v;
 }
+
+/** What a player is called. Bots have no names, only their rating. */
+export const nameOf = p => (p.type === 'bot' ? t('bot', p) : p.name);
