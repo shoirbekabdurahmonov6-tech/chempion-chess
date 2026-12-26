@@ -56,7 +56,7 @@ function conv({ outs, ins, weights: w, bias }, x, relu = true) {
 function dense({ outs, ins, weights: w, bias }, x) {
   return Float32Array.from({ length: outs }, (_, o) => { let s = bias[o]; for (let i = 0; i < ins; i++) s += w[o * ins + i] * x[i]; return s; });
 }
-const breathe = () => new Promise(r => setTimeout(r));      // lets the page draw between blocks
+const breathe = () => (typeof document === 'undefined' ? null : new Promise(r => setTimeout(r)));      // lets the page draw between blocks
 
 async function run(net, input) {
   let x = conv(net[0], input);
@@ -129,4 +129,31 @@ export async function humanMoves(name, fens) {
   if (legal.length < 2) return legal.map(m => ({ uci: m.lan, score: 0 }));
   const out = await run(await loadNet(name), encode(fens));
   return legal.map(m => ({ uci: m.lan, score: out[moveIndex(m, m.color)] }));
+}
+
+/**
+ * The same answers from a worker, one after another, so that a long review does not hold up the page.
+ * Where such a worker cannot run, the page itself does the work. After `quit` open questions fail.
+ */
+export function openHuman() {
+  const waiting = new Map();
+  let worker, closed, count = 0, last = Promise.resolve();
+  const here = (name, fens) => (last = last.catch(() => {}).then(() => { if (closed) throw new Error('closed'); return humanMoves(name, fens); }));
+  const empty = each => { worker?.terminate(); worker = null; for (const job of waiting.values()) each(job); waiting.clear(); };
+  try {
+    worker = new Worker(new URL('./human-worker.js', import.meta.url), { type: 'module' });
+    worker.onerror = () => empty(job => job.resolve(here(job.name, job.fens)));
+    worker.onmessage = ({ data: { id, moves, error } }) => {
+      const job = waiting.get(id);
+      waiting.delete(id);
+      if (error) job.reject(new Error(error)); else job.resolve(moves);
+    };
+  } catch { worker = null; }
+  return {
+    ask: (name, fens) => (worker ? new Promise((resolve, reject) => {
+      waiting.set(++count, { name, fens, resolve, reject });
+      worker.postMessage({ id: count, name, fens });
+    }) : here(name, fens)),
+    quit() { closed = true; empty(job => job.reject(new Error('closed'))); },
+  };
 }

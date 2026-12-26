@@ -9,7 +9,8 @@ import { winPercent, gameAccuracy, moveAccuracy, formatScore } from '../src/core
 import { formatClock } from '../src/core/clock.js';
 import { loadOpenings, openingOf } from '../src/core/openings.js';
 import { sacrificeValue, exchangeGain } from '../src/review/classify.js';
-import { gameRating, lossCounts } from '../src/review/rating.js';
+import { gameRating } from '../src/review/rating.js';
+import { chances, LEVELS } from '../src/review/skill.js';
 import { pickMove, plausible, acceptsDraw, BOTS } from '../src/engine/bots.js';
 import { humanMoves } from '../src/engine/human.js';
 import { Chess } from '../vendor/chess.js';
@@ -76,21 +77,24 @@ test('evaluation maths', () => {
   assert.equal(formatScore({ mate: -2 }), '-M2');
 });
 test('accuracy never passes 100', () => { for (let n = 2; n < 90; n++) assert.ok(gameAccuracy(Array(n + 1).fill(53.37), Array(n).fill(0)).w <= 100); });
-test('game rating', () => {
-  // Moves of one side, given as pawns lost, from an even position.
-  const side = (losses, color = 'w', from = 0) => losses.map(x => { const s = color === 'w' ? 1 : -1; return { color, kind: 'good', before: { cp: s * from }, score: { cp: s * (from - x * 100) } }; });
-  const me = { type: 'human', elo: 1200 }, bot = { type: 'bot', elo: 400 };
-  const clean = Array(25).fill(0), usual = [...Array(14).fill(0), .3, .3, .3, .3, .8, .8, .8, 1.500, 1.500, 1.500, 3, 3, 5], awful = [...Array(6).fill(0), .8, .8, 1.500, 1.500, 1.500, 3, 3, 3, 3, 5, 5, 5, 9, 9];
-  const [a, b, c] = [clean, usual, awful].map(x => gameRating(side(x), 'w', me));
-  assert.ok(a > 1500 && a < 2300, `clean ${a}`);
-  assert.ok(Math.abs(b - 1200) <= 200, `usual ${b}`);
-  assert.ok(c < 900, `awful ${c}`);
-  assert.equal(gameRating(side(usual, 'b'), 'b', me), b);                       // no favourite colour
-  assert.ok(gameRating(side(Array(8).fill(0)), 'w', me) < 1600);                // a short clean game proves little
-  assert.equal(gameRating(side([0, 0, 0]), 'w', me), null);
-  assert.ok(gameRating(side(awful), 'w', bot) < 500);
-  assert.deepEqual(lossCounts(side([0, 0, 9], 'w', 1300), 'w'), [0, 0, 0, 0, 0, 0, 0]);   // decided positions say nothing
-  assert.deepEqual(lossCounts(side([0, .3, 9]), 'w'), [1, 1, 0, 0, 0, 0, 1]);
+test('what a move says about its player', () => {
+  const at = (curve, rating) => curve[LEVELS.indexOf(rating)], move = (uci, weak, strong, loss) => ({ uci, weak, strong, loss });
+  const obvious = chances([move('a', .95, .97, 0), move('b', .04, .02, 30)], 'a', 20);
+  const gem = chances([move('a', .9, .9, 9), move('b', .004, .01, 0)], 'b', 20);           // hardly anyone sees it, and it is best
+  const slip = chances([move('a', .5, .8, 0), move('b', .4, .1, 25)], 'b', 20);
+  assert.ok(Math.max(...obvious) - at(obvious, 900) < .3);
+  assert.ok(at(gem, 3300) - at(gem, 1300) > 2);
+  assert.ok(at(slip, 500) - at(slip, 2500) > 2);
+  assert.ok(Math.abs(chances([move('a', 1, 1, 0)], 'a', 0)[0]) < 1e-9);
+
+  const game = (skill, n = 20, color = 'w') => Array.from({ length: n }, () => ({ color, skill }));
+  const me = { type: 'human', elo: 1200 }, flat = LEVELS.map(() => -1);
+  assert.ok(Math.abs(gameRating(game(flat), 'w', me) - 1200) <= 50);                        // no evidence: the usual level
+  assert.ok(gameRating(game(gem), 'w', me) > 2700);
+  assert.ok(gameRating(game(slip), 'w', me) < 900);
+  assert.equal(gameRating(game(gem, 20, 'b'), 'b', me), gameRating(game(gem), 'w', me));    // no favourite colour
+  assert.equal(gameRating(game(gem, 4), 'w', me), null);
+  assert.equal(gameRating(game(null), 'w', me), null);
 });
 test('clock format', () => { assert.equal(formatClock(600000), '10:00'); assert.equal(formatClock(3725000), '1:02:05'); assert.equal(formatClock(9400), '00:09.4'); });
 test('openings are named', async () => {
