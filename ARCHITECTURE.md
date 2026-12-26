@@ -5,7 +5,7 @@ Maqsad: bitta oʻzgarish uchun bitta-ikkita kichik faylni oʻqish kifoya boʻlsi
 | Nimani oʻzgartirmoqchisiz | Fayl |
 |---|---|
 | Bot qoʻshish yoki kuchini sozlash | `src/engine/bots.js` (`BOTS` jadvali) |
-| Botlarning odamdek yurishi: neyron tarmoq | `src/engine/human.js`, tarmoqlar `vendor/maia` da |
+| Odam qanday yurishini biladigan neyron tarmoq (botlar va oʻyin darajasi uchun) | `src/engine/human.js`, tarmoqlar `vendor/maia` da |
 | Dvigatelni almashtirish | `src/engine/uci.js` (`ANALYST`, `PLAYER`, `thinker`) |
 | Jonli tahlilda nechta yadro va qancha xotira ishlashi | `src/engine/service.js` (`power`) |
 | Holatni baholash: hajmi, keshi, adolatliligi | `src/engine/evaluate.js` (`BUDGET`) |
@@ -14,7 +14,7 @@ Maqsad: bitta oʻzgarish uchun bitta-ikkita kichik faylni oʻqish kifoya boʻlsi
 | Boshqalarning oʻyinini kuzatish | `src/app/watch.js` (`BranchController` ning davomi), `src/net/watch.js` (aloqa) |
 | Yurish bahosi chegaralari, belgilar, ranglar | `src/review/classify.js` |
 | Tahlil chuqurligi, aniqlik | `src/review/analyze.js`, `src/core/eval-math.js` |
-| Oʻyin darajasi (reyting): jadval va hisob | `src/review/rating.js` |
+| Oʻyin darajasi (reyting) | `src/review/skill.js` (bitta yurish nimani bildiradi), `src/review/rating.js` (yakuniy hisob) |
 | Murabbiy gaplari | `src/review/coach.js` + matnlar `src/i18n/uz.js` |
 | Tahlil ekrani | `src/app/review.js` |
 | Oʻyin jarayoni (bot navbati, oldindan yurish, soat, maslahat) | `src/app/play.js` |
@@ -69,7 +69,8 @@ Server `main` dagi har bir oʻzgarishdan keyin Cloudflare da oʻzi yangilanadi. 
 - Baholash usuli oʻzgarsa, `EVAL_VERSION` ni oshiring: saqlangan tahlillar qayta hisoblanadi.
 - Baholovchi Stockfish 19 Lite. Juda eski brauzerda baholash Stockfish 10 ga oʻtadi.
 - Bot yurishni Maia tarmogʻidan oladi: u millionlab odam oʻyinidan shu holatda qaysi yurish qanchalik koʻp tanlanishini oʻrgangan. 1500 va undan kuchli botlar bu yurishlarni Stockfish 10 bilan ham tekshiradi. Tarmoq, dvigatel yoki sozlama oʻzgarsa, bot reytingi qayta oʻlchanadi.
-- Oʻyin darajasi aniqlikdan emas, `rating.js` jadvalidan olinadi: har bir yurishda yoʻqotilgan piyodalar soni oʻyinchining odatdagi reytingini (`myElo` sozlamasi, botning darajasi yoki PGN dagi Elo) yuqori yoki past suradi. Jadval botlar va odamlar uchun bitta: botlar yurishni odamdek tanlaydi, shuning uchun xatolari ham oʻxshash.
+- Oʻyin darajasi aniqlikdan emas, yurishlarning qiyinligidan olinadi. Nazariya va yagona yurishdan tashqari har bir yurish uchun `skill.js` shu holatda shunday sifatli yurishni 100 dan 3300 gacha har bir darajadagi oʻyinchi qanchalik ehtimol bilan topishini hisoblaydi: Maia tarmoqlari odam nimani koʻrishini, dvigatel esa har bir yurish nimaga tushishini aytadi. Faqat sifat hisobga olinadi, uslub emas: yutuqni saqlagan oddiy yurish darajani tushirmaydi. `rating.js` bularni qoʻshadi va oʻyinchining odatdagi reytingidan (`myElo` sozlamasi, bot yoki onlayn reyting, PGN dagi Elo) boshlab yuqori yoki past suradi.
+- `skill.js` dagi sonlar reytingi maʼlum odamlarning 157 ta Lichess oʻyiniga (8798 yurish) va eng yuqorida Stockfish ning oʻz yurishlariga moslangan. Bitta oʻyindan odamning reytingini topishdagi xato taxminan 355 ball (faqat yoʻqotilgan piyodalarga qaraydigan avvalgi jadvalda 400 edi). Oʻzgartirsangiz, `EVAL_VERSION` ni oshiring.
 - Telefonda panel qismlari `display: contents` bilan taxta atrofiga `order` boʻyicha joylashadi (taxta 5).
 - Saytga chiqarishdan oldin `npm run release`: `sw.js` dagi fayllar roʻyxati va versiya yangilanadi (unutilsa, test xato beradi).
 

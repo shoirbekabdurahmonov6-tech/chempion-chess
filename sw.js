@@ -1,7 +1,7 @@
 // Offline copy of the hosted app. `npm run release` fills in VERSION and FILES.
 // A new version is downloaded whole in the background and takes over when the
 // player agrees (or on the next start), so old and new files never mix.
-const VERSION = 'ccuz-b0c6a2d7ca';
+const VERSION = 'ccuz-8d742eb0fe';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -33,6 +33,7 @@ const FILES = [
   'src/core/premove.js',
   'src/engine/bots.js',
   'src/engine/evaluate.js',
+  'src/engine/human-worker.js',
   'src/engine/human.js',
   'src/engine/service.js',
   'src/engine/uci.js',
@@ -52,6 +53,7 @@ const FILES = [
   'src/review/coach.js',
   'src/review/live.js',
   'src/review/rating.js',
+  'src/review/skill.js',
   'src/storage/db.js',
   'src/storage/settings.js',
   'src/themes/format.js',

@@ -30,9 +30,18 @@ test('a quick win over a weak bot does not make a master', async () => {
   const g = GameSession.fromJSON(pgnToGame('1. e4 e5 2. Nf3 Nc6 3. Bb5 Nd4 4. Nxd4 exd4 5. O-O Qh4 6. c3 c5 7. cxd4 Qf6 8. d5 g5 9. e5 Qe6 10. dxe6 Rb8 11. exf7+ Kd8 12. fxg8=Q d5 13. Qxd5+ Kc7 14. d4 h6 15. dxc5 Be7 16. Nc3 Rg8 17. e6 Bxe6 18. Qxe6 Rbf8 *'));
   g.players = { w: { type: 'human', name: 'A', elo: 1200 }, b: { type: 'bot', name: 'B', elo: 400 } };
   const { rating, phase } = await buildReport(g, await evaluateGame(g, [new Engine(ANALYST, nodeWorker)], { level: 'fast' }));
-  assert.ok(rating.w >= 1100 && rating.w <= 1500, `human ${rating.w}`);
-  assert.ok(rating.b >= 300 && rating.b <= 600, `bot ${rating.b}`);
+  assert.ok(rating.w >= 1100 && rating.w <= 1700, `human ${rating.w}`);
+  assert.ok(rating.b >= 100 && rating.b <= 600, `bot ${rating.b}`);
   assert.deepEqual(phase.middle, { w: null, b: null });     // the game was decided long before
+});
+test('moves that hardly anyone finds make a high game rating', async () => {
+  const g = GameSession.fromJSON(pgnToGame('1. e4 e6 2. Nc3 d5 3. d4 Nf6 4. e5 Nfd7 5. f4 c5 6. Nf3 a6 7. Ne2 Be7 8. c3 O-O 9. Ng3 Nc6 10. h4 f6 11. Bd3 cxd4 12. Ng5 fxg5 13. Bxh7+ Kxh7 14. hxg5+ Kg8 15. Rh8+ Kxh8 16. Qh5+ Kg8 17. g6 Nf6 18. exf6 Rxf6 19. Qh7+ Kf8 20. Qh8# 1-0'));
+  const steps = [];
+  const { rating, moves } = await buildReport(g, await evaluateGame(g, [new Engine(ANALYST, nodeWorker)], { level: 'fast', onProgress: p => steps.push(p) }));
+  assert.ok(rating.w >= 2300, `White ${rating.w}`);             // an engine chose these moves
+  assert.ok(rating.b <= 1900, `Black ${rating.b}`);
+  assert.equal(moves.findIndex(m => m.skill), 11);              // theory says nothing about a player
+  assert.ok(steps.every((p, i) => !i || p > steps[i - 1]) && Math.abs(steps.at(-1) - 1) < 1e-9);
 });
 test('every bot answers with a legal move, even when its network cannot load', async () => {
   const engine = new Engine(PLAYER, nodeWorker);

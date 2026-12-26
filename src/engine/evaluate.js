@@ -7,8 +7,8 @@ import { toWhite } from '../core/eval-math.js';
 /** Search size in nodes. Counting nodes, not seconds, keeps results equal on slow and fast devices.
  *  With a plus: a far longer look, which settles doubts about the standard one in live analysis. */
 export const BUDGET = { fast: 80e3, normal: 200e3, deep: 800e3, 'fast+': 640e3, 'normal+': 1.6e6, 'deep+': 6.4e6 };
-/** Raise this when scores change, so that saved reviews are worked out again. */
-export const EVAL_VERSION = 2;
+/** Raise this when scores or `skill` (review/skill.js) change, so that saved reviews are worked out again. */
+export const EVAL_VERSION = 3;
 const PATIENCE = 15000;              // ms; only a very slow device ever reaches it
 
 const MAX = 800;
@@ -52,12 +52,12 @@ export function mirrorFen(fen) {
 const mirrorLine = l => ({ ...l, score: toWhite(l.score, 'b'), pv: l.pv.map(mirrorMove) });
 
 /** Searches a position of the game. `limits` and the result are those of Engine.analyse. */
-export async function search(engine, game, ply, { onInfo, ...limits }) {
+export async function search(engine, game, ply, { onInfo, only, ...limits }) {
   const black = game.fenAt(ply).split(' ')[1] === 'b', moves = game.uciMoves(ply);
   const back = r => (black ? { ...r, lines: r.lines.map(mirrorLine) } : r);
   return back(await engine.analyse({
     fen: black ? mirrorFen(game.startFen) : game.startFen, moves: black ? moves.map(mirrorMove) : moves, turn: 'w',
-    onInfo: onInfo && (r => onInfo(back(r))), ...limits,
+    only: black ? only?.map(mirrorMove) : only, onInfo: onInfo && (r => onInfo(back(r))), ...limits,
   }));
 }
 

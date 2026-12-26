@@ -1,24 +1,50 @@
 // Runs the engine over a finished game and builds the full review report.
 import { Chess } from '../../vendor/chess.js';
-import { evaluate, scoreOf } from '../engine/evaluate.js';
+import { evaluate, scoreOf, BUDGET } from '../engine/evaluate.js';
+import { openHuman } from '../engine/human.js';
 import { classify, CLASSES } from './classify.js';
 import { gameRating } from './rating.js';
+import { weigh, LOOK, WEAK, STRONG } from './skill.js';
 import { winPercent, winFor, gameAccuracy, decided } from '../core/eval-math.js';
 import { loadOpenings, isBook, openingOf } from '../core/openings.js';
 
-/** Evaluates every position of the game with several engines in parallel. */
+/**
+ * Evaluates every position of the game with several engines in parallel, then asks of every move that was a choice
+ * how well it fits players of each rating (`skill`, kept with the position before the move).
+ */
 export async function evaluateGame(game, engines, { level = 'normal', onProgress, signal } = {}) {
-  const n = game.moves.length, evals = new Array(n + 1);
-  let next = 0, done = 0;
-  const work = async engine => {
-    while (next <= n && !signal?.aborted) {
-      const i = next++;
-      evals[i] = await evaluate(engine, game, i, { level, queue: true });
-      onProgress?.(++done / (n + 1));
-    }
+  await loadOpenings();
+  const { moves } = game, evals = new Array(moves.length + 1);
+  const theory = moves.findIndex(m => !isBook(m.after));
+  const chosen = moves.map((_, i) => i).filter(i => theory >= 0 && i >= theory && new Chess(moves[i].before).moves().length > 1);
+  const total = evals.length * BUDGET[level] + chosen.length * LOOK;
+  let done = 0;
+  const share = async (jobs, size, run) => {
+    let next = 0;
+    await Promise.all(engines.map(async engine => {
+      while (next < jobs && !signal?.aborted) { await run(engine, next++); onProgress?.((done += size) / total); }
+    }));
+    if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
   };
-  await Promise.all(engines.map(work));
-  if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
+  const human = openHuman(), quit = () => human.quit(), fens = [game.startFen, ...moves.map(m => m.after)];
+  signal?.addEventListener('abort', quit);
+  try {
+    // The networks work beside the engines, so most of their answers are there when they are needed.
+    let trouble;
+    const habits = chosen.map(i => Promise.all([WEAK, STRONG].map(net => human.ask(net, fens.slice(0, i + 1)))).catch(e => { trouble = e; }));
+    await share(evals.length, BUDGET[level], async (engine, i) => {
+      evals[i] = { ...await evaluate(engine, game, i, { level, queue: true }), skill: undefined };      // a known position may come from another game
+    });
+    const seen = reconcile(evals, moves);
+    await share(chosen.length, LOOK, async (engine, k) => {
+      const i = chosen[k], known = await habits[k];
+      if (known && !signal?.aborted) evals[i] = { ...evals[i], skill: await weigh(engine, game, i, known, seen[i], seen[i + 1]) };
+    });
+    if (trouble) console.warn('no game rating, the networks did not load', trouble);
+  } finally {
+    signal?.removeEventListener('abort', quit);
+    quit();
+  }
   return evals;
 }
 
@@ -59,7 +85,7 @@ function judge(game, i, a, b, inBook, prevLoss) {
     move, prev: game.moves[i - 1], before: a.lines, after: b.lines, finalScore: b.final,
     legal: new Chess(move.before).moves().length, inBook, prevLoss,
   });
-  return { ...r, ply: move.ply, color: move.color, best: line[0] ?? null, line, reply: b.lines[0]?.pv ?? [], score: scoreOf(b), before: scoreOf(a) };
+  return { ...r, ply: move.ply, color: move.color, best: line[0] ?? null, line, reply: b.lines[0]?.pv ?? [], score: scoreOf(b), before: scoreOf(a), skill: a.skill };
 }
 /** One move judged by itself, before the rest of the game has been worked out. */
 export async function judgeMove(game, i, a, b) {
