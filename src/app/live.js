@@ -192,7 +192,7 @@ export class LiveController {
   #moment() {
     const g = this.game, m = g.moves[this.ply - 1], r = this.#entry(this.ply);
     if (!m) this.text.replaceChildren(this.hello());
-    else if (r) this.text.replaceChildren(kindIcon(r.kind), ' ', this.ending(), explain(m, r, g.moves[this.ply - 2], openingAt(m.after)?.name));
+    else if (r) this.text.replaceChildren(kindIcon(r.kind), ' ', this.ending(), explain(m, r, g.moves[this.ply - 2], openingAt(m.after)?.name), r.draft ? h('small', { class: 'draft' }, ' ' + t('live.draft')) : '');
     else this.text.replaceChildren(this.ending(), t('live.checking', { san: m.san }));
     this.text.classList.toggle('bad', !!r && BAD.has(r.kind));
   }
