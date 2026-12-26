@@ -10,5 +10,7 @@
     ]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Players", "Room"] }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false        // only the published version may reach the accounts
 }
