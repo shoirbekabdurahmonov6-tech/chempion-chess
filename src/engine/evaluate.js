@@ -4,8 +4,9 @@
 import { Chess, DEFAULT_POSITION } from '../../vendor/chess.js';
 import { toWhite } from '../core/eval-math.js';
 
-/** Search size in nodes. Counting nodes, not seconds, keeps results equal on slow and fast devices. */
-export const BUDGET = { fast: 80e3, normal: 200e3, deep: 800e3 };
+/** Search size in nodes. Counting nodes, not seconds, keeps results equal on slow and fast devices.
+ *  With a plus: a far longer look, which settles doubts about the standard one in live analysis. */
+export const BUDGET = { fast: 80e3, normal: 200e3, deep: 800e3, 'fast+': 640e3, 'normal+': 1.6e6, 'deep+': 6.4e6 };
 /** Raise this when scores change, so that saved reviews are worked out again. */
 export const EVAL_VERSION = 2;
 const PATIENCE = 15000;              // ms; only a very slow device ever reaches it
@@ -28,7 +29,13 @@ function finished(game, ply) {
 
 /** The score to show for a position that needs no search yet: known, finished, or not started. */
 export function known(game, ply, level) {
-  return cache.get(keyOf(game, ply, level)) ?? finished(game, ply);
+  return recall(game, ply, level) ?? finished(game, ply);
+}
+/** What is known about a position from an earlier look at it, and what a look made elsewhere has found out. */
+export const recall = (game, ply, level) => cache.get(keyOf(game, ply, level));
+export function remember(game, ply, level, e) {
+  cache.set(keyOf(game, ply, level), e);
+  if (cache.size > MAX) cache.delete(cache.keys().next().value);
 }
 /** Before the first move nobody is ahead, whatever the engine thinks of moving first. */
 export const scoreNow = (game, ply, e) => (isStart(game, ply) ? { cp: 0 } : scoreOf(e));
@@ -73,8 +80,7 @@ export function evaluate(engine, game, ply, { level = 'normal', onInfo, queue } 
     const e = { lines, depth };
     if (isStart(game, ply)) e.final = { cp: 0 };
     if (aborted || !lines.length) return { ...e, aborted: true };
-    cache.set(key, e);
-    if (cache.size > MAX) cache.delete(cache.keys().next().value);
+    remember(game, ply, level, e);
     return e;
   });
   running.set(engine, { key, promise });

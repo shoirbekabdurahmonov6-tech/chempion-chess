@@ -56,7 +56,8 @@ test('evaluation is fair: same answer every time, and no favourite colour', asyn
 });
 test('live analysis gives the same verdicts as Game Review', async () => {
   const uci = 'e2e4 e7e5 g1f3 d7d6 d2d4 c8g4 d4e5 g4f3 d1f3 d6e5 f1c4 g8f6 f3b3 f6e4'.split(' ');
-  const live = new LiveReview(new Engine(ANALYST, nodeWorker), new Engine(ANALYST, nodeWorker)), g = new GameSession({ players: { w: {}, b: {} } }), single = [];
+  const silent = { stop() {}, quit() {}, analyse: async () => ({}) };          // the engine that looks deeper has its own test below
+  const live = new LiveReview(new Engine(ANALYST, nodeWorker), silent), g = new GameSession({ players: { w: {}, b: {} } }), single = [];
   live.on('move', x => single.push(x.entry.kind));
   const next = () => new Promise((ok, no) => { const off = live.on('report', r => { off(); ok(r); }); live.on('fail', no); });
   let report;
@@ -73,5 +74,38 @@ test('live analysis gives the same verdicts as Game Review', async () => {
   assert.equal(report.moves.at(-1).kind, 'blunder');
   assert.equal(single.at(-1), 'blunder');
   assert.match(lineToSan(g.fen, report.moves.at(-1).reply), /^8\. Bxf7\+ Ke7 9\. /);
+});
+test('a mark that a far longer look contradicts is corrected, and nobody is blamed for what was so before', async () => {
+  const g = new GameSession({ players: { w: {}, b: {} } });
+  for (const u of 'a2a4 h7h5 h2h4 a7a5 a1a3 h8h6'.split(' ')) g.move({ from: u.slice(0, 2), to: u.slice(2, 4) });
+  const pv = ['b1c3'], look = (cp, depth) => ({ depth, lines: [{ score: { cp }, pv, depth }] }), wait = ms => new Promise(r => setTimeout(r, ms));
+  // Made-up engines; scores are White's. Black has just moved. `quick` and `long` say what each kind of search finds before and after that move.
+  const kinds = async (level, quick, long, now) => {
+    const marker = { stop() {}, analyse: async ({ moves, nodes }) => {
+      const cp = moves.length < 5 ? 0 : (nodes > 1e6 ? long : quick)[moves.length - 5];
+      return look(moves.length % 2 ? -cp : cp, 14);                          // it always sees the side to move as White
+    } };
+    const thinker = { stop() {}, quit() {}, analyse: async ({ onInfo }) => {
+      await wait(30);
+      onInfo({ ...look(now, 9), nodes: 1e4 });                               // not long enough to say anything
+      await wait(30);
+      onInfo({ ...look(now, 24), nodes: 5e7 });
+    } };
+    const live = new LiveReview(marker, thinker), seen = [], note = kind => seen.at(-1) !== kind && seen.push(kind);
+    live.on('move', x => note(x.entry.kind));
+    live.on('report', r => note(r.moves.at(-1).kind));
+    live.follow(g, 6, level);
+    await wait(250);
+    live.stop();
+    return seen;
+  };
+  // Each case has its own level, so that they share no memory.
+  assert.deepEqual(await kinds('normal', [0, 180], [0, 170], 170), ['mistake']);                 // much the same: nothing changes
+  assert.deepEqual(await kinds('deep', [0, 180], [0, 5], 5), ['mistake', 'excellent']);
+  assert.equal(scoreOf(await evaluate(null, g, 6, { level: 'deep' })).cp, 5);                   // Game Review will say the same
+  g.undo(1); g.move({ from: 'g7', to: 'g6' });
+  assert.deepEqual(await kinds('normal', [0, 0], [180, 180], 180), ['excellent']);              // it was lost already
+  g.undo(1); g.move({ from: 'f7', to: 'f6' });
+  assert.deepEqual(await kinds('normal', [0, 0], [180, 180], 180), ['excellent']);              // and this time that was known before the move
 });
 test.after(() => setTimeout(() => process.exit(), 100));

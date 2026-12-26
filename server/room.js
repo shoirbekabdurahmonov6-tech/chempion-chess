@@ -7,7 +7,7 @@ import { HERE } from '../src/net/config.js';
 const SILENT = 25000;            // devices report every 10 seconds; no word for this long means the line is dead
 const FLOOD = 60;                // messages in 10 seconds that nobody needs
 const RETRY = 5000;
-const WATCHERS = 30;             // spectators in one room
+const WATCHERS = 100;            // spectators in one room
 const WATCH = 'watch';           // their mark; players' connections are marked with their id
 
 export class Room extends DurableObject {
@@ -132,7 +132,8 @@ export class Room extends DurableObject {
       const ws = p && this.#line(p.id);
       if (ws) this.#send(ws, this.#view(p.id, now));
     }
-    for (const ws of this.ctx.getWebSockets(WATCH)) this.#send(ws, this.#outside(now));
+    const out = this.#outside(now);
+    for (const ws of this.ctx.getWebSockets(WATCH)) this.#send(ws, out);
   }
 
   // --- after every change --------------------------------------------------------

@@ -63,6 +63,7 @@ export class WatchController extends LiveController {
   #next() {
     const last = this.info && this.#record();
     this.#begin(this.net.game);
+    if (!this.info.end && !this.real.length) sound.play('good');
     if (last) toast(t('watch.next'), 8000, { label: t('watch.last'), fn: () => this.#toReview(last) });
   }
   #update(info) {

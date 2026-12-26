@@ -68,6 +68,15 @@ test('third person is refused, players may come back', () => {
   assert.equal(r.d.gone.b, undefined);
   assert.equal(r.game.seats.b.elo, 1290);                         // ratings of a running game stay as they were
 });
+test('two players with the same name can be told apart, in a rematch too', () => {
+  const r = Referee.open('123456', A, { time: null, rated: false, color: 'w' }, 0), names = () => [r.game.seats.w.name, r.game.seats.b.name];
+  r.join({ ...B, name: 'ali' }, 0);
+  r.begin(0);
+  assert.deepEqual(names(), ['Ali', 'ali (2)']);
+  r.resign('w', 1000);
+  r.begin(2000);
+  assert.deepEqual(names(), ['ali (2)', 'Ali']);
+});
 test('spectators see every move at once, but nothing that is only between the players', () => {
   const r = Referee.open('123456', A, { time: { base: 60000, inc: 2000 }, rated: true, color: 'w' }, 0);
   assert.deepEqual(r.watch(5), { t: 'watch', code: '123456', terms: r.d.terms, closed: false, game: null });       // before it begins

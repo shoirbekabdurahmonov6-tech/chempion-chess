@@ -120,7 +120,7 @@ export class Engine {
     job.lines = g;
     job.depth = g[0].depth;
     job.group = null;
-    if (!job.aborted) job.req.onInfo?.({ lines: job.lines, depth: job.depth });
+    if (!job.aborted) job.req.onInfo?.({ lines: job.lines, depth: job.depth, nodes: g.nodes });
   }
   #line(s) {
     const job = this.#job;
@@ -132,6 +132,7 @@ export class Engine {
       if (n === 1) { this.#commit(job); job.group = []; }
       if (!job.group) return;
       if (m[5].includes('bound')) job.group.rough = true;
+      job.group.nodes = +/ nodes (\d+)/.exec(m[5])?.[1] || 0;
       const score = toWhite(m[3] === 'cp' ? { cp: +m[4] } : { mate: +m[4] }, job.req.turn);
       job.group.push({ score, pv: m[6].trim().split(' '), depth: +m[1] });
       if (n === (job.req.multipv ?? 1)) this.#commit(job);

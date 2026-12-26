@@ -69,8 +69,10 @@ export class Referee {
   begin(now) {
     const { people: [host, guest], terms: { time, color } } = this.d, last = this.game;
     const white = last ? last.seats.b.id === host.id : color === 'random' ? Math.random() < .5 : color === 'w';
+    // Two players with the same name could not be told apart on the board.
+    const one = { ...host }, two = { ...guest, name: guest.name + (guest.name.toLowerCase() === host.name.toLowerCase() ? ' (2)' : '') };
     this.d.game = {
-      at: now, seats: { w: { ...(white ? host : guest) }, b: { ...(white ? guest : host) } },
+      at: now, seats: white ? { w: one, b: two } : { w: two, b: one },
       uci: [], clocks: [], left: time && { w: time.base, b: time.base }, since: now,
       draw: null, offered: { w: -OFFER_GAP, b: -OFFER_GAP }, again: { w: false, b: false },
       out: { w: { n: 0, ms: 0, since: 0 }, b: { n: 0, ms: 0, since: 0 } }, end: null, delta: null, settled: false,
