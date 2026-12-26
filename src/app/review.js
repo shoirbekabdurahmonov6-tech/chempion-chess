@@ -184,7 +184,8 @@ export class ReviewController {
   }
   #header(back) {
     return h('header', { class: 'title' }, h('h1', {}, t('rev.title')), back ? button(t('rev.report'), () => this.showReport(), 'link') : null,
-      iconButton('flip', t('flip'), () => this.flip()), iconButton('close', t('rev.back'), () => this.app.back()));
+      iconButton('flip', t('flip'), () => this.flip()), iconButton('palette', t('designs'), () => this.app.openDesigns()),
+      iconButton('close', t('rev.back'), () => this.app.back()));
   }
   /** Bottom row: the next step in the middle, single moves around it. */
   #nav(label, onclick) {

@@ -1,7 +1,7 @@
 // Offline copy of the hosted app. `npm run release` fills in VERSION and FILES.
 // A new version is downloaded whole in the background and takes over when the
 // player agrees (or on the next start), so old and new files never mix.
-const VERSION = 'ccuz-a1822048dd';
+const VERSION = 'ccuz-b0c6a2d7ca';
 const FILES = [
   './',
   'manifest.webmanifest',
