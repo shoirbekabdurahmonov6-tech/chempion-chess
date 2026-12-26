@@ -1,6 +1,6 @@
 {
   "name": "chempion-chess-uz",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Chempion Chess Uz: engil, tez va modulli shaxmat ilovasi",
@@ -8,6 +8,7 @@
     "start": "node tools/serve.mjs",
     "test": "node --test",
     "theme": "node tools/pack-theme.mjs",
-    "openings": "node tools/build-openings.mjs"
+    "openings": "node tools/build-openings.mjs",
+    "release": "node tools/release.mjs"
   }
 }

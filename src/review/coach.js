@@ -8,6 +8,19 @@ export function toSan(fen, uci) {
   if (!uci) return '';
   try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; }
 }
+/** An engine line as readable notation: "12. Nf3 Nc6 13. Bb5". */
+export function lineToSan(fen, pv, max = 8) {
+  const c = new Chess(fen), out = [];
+  let no = +fen.split(' ')[5] || 1;
+  for (const u of pv.slice(0, max)) {
+    const white = c.turn() === 'w';
+    let m;
+    try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { break; }
+    out.push((white ? `${no}. ` : out.length ? '' : `${no}… `) + m.san);
+    if (!white) no++;
+  }
+  return out.join(' ');
+}
 const mateIn = (score, color) => ('mate' in score && (score.mate > 0) === (color === 'w') ? Math.ceil(Math.abs(score.mate)) : 0);
 const pieceName = p => t('piece.' + p.toUpperCase());
 const cap = s => s[0].toUpperCase() + s.slice(1);

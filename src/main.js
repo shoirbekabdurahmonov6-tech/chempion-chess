@@ -1,15 +1,16 @@
-// Start-up: builds the screen and connects the two modes (play, review).
+// Start-up: builds the screen and connects the three modes (play, live analysis, review).
 import { settings } from './storage/settings.js';
-import { setLanguage } from './i18n/index.js';
+import { setLanguage, t } from './i18n/index.js';
 import { applyTheme } from './themes/registry.js';
 import { registerOffline } from './platform.js';
 import { Board } from './ui/board.js';
 import { EvalBar } from './ui/evalbar.js';
 import { PlayerBar } from './ui/playerbar.js';
 import { sound } from './ui/sound.js';
-import { h } from './ui/dom.js';
+import { h, toast } from './ui/dom.js';
 import { PlayController } from './app/play.js';
 import { ReviewController } from './app/review.js';
+import { LiveController } from './app/live.js';
 import { openMenu, openNewGame, openSettings, openGameOver } from './app/dialogs.js';
 import { openDesigns } from './app/designs.js';
 
@@ -27,12 +28,16 @@ const app = {
   },
   openMenu: () => openMenu(app), openNewGame: () => openNewGame(app), openSettings, openDesigns: () => openDesigns(app),
   gameOver: s => openGameOver(app, s),
-  newGame(o) { app.reviewer.close(); app.play.start(o); },
-  review(game) { app.play.deactivate(); app.reviewer.open(game); },
-  back() { app.reviewer.close(); app.play.session.over ? app.play.activate() : app.play.load(app.play.session); },
+  leave() { app.play.deactivate(); app.reviewer.close(); app.live.close(); },
+  newGame(o) { app.leave(); app.play.start(o); },
+  review(game) { app.leave(); app.reviewer.open(game); },
+  openLive() { app.leave(); app.live.open(); },
+  back() { app.leave(); app.play.session.over ? app.play.activate() : app.play.load(app.play.session); },
+  get mode() { return [app.live, app.reviewer].find(m => m.active) ?? app.play; },
 };
 app.play = new PlayController(ui, app);
 app.reviewer = new ReviewController(ui, app);
+app.live = new LiveController(ui, app);
 
 function applySettings() {
   sound.enabled = settings.get('sound');
@@ -44,7 +49,7 @@ applySettings();
 
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea,dialog')) return;
-  const mode = app.reviewer.active ? app.reviewer : app.play;
+  const { mode } = app;
   const act = { ArrowLeft: () => mode.step(-1), ArrowRight: () => mode.step(1), Home: () => mode.goto(0), End: () => mode.goto(Infinity), f: () => mode.flip(), Escape: () => app.play.session.clearPremoves() }[e.key];
   if (act) { e.preventDefault(); act(); }
 });
@@ -54,5 +59,5 @@ addEventListener('drop', e => e.preventDefault());
 await app.applyTheme();
 app.play.resume();
 document.documentElement.classList.add('ready');
-registerOffline();
+registerOffline(apply => toast(t('update.ready'), 20000, { label: t('update.now'), fn: apply }));
 window.chempion = app;          // handy in the console and in tests

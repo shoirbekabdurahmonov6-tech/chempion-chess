@@ -1,32 +1,43 @@
 // Talks UCI to an engine running in a Web Worker.
-// To use another engine (e.g. a newer Stockfish), change ENGINE_URLS only.
+// To use another engine build, change the tables below only.
 import { toWhite } from '../core/eval-math.js';
 
-const base = new URL('../../vendor/stockfish/', import.meta.url);
-export const ENGINE_URLS = {
-  wasm: new URL('stockfish.wasm.js', base).href,
-  js: new URL('stockfish.js', base).href,      // slower fallback, no WebAssembly needed
-};
+const vendor = path => new URL('../../vendor/' + path, import.meta.url).href;
+const sf19 = { url: vendor('stockfish-19/stockfish-19-lite-single.js'), needs: 'simd' };
+const sf10 = { url: vendor('stockfish/stockfish.wasm.js'), needs: 'wasm' };
+const sf10js = { url: vendor('stockfish/stockfish.js') };                    // slow, no WebAssembly needed
+const neutral = { options: { Contempt: 0 } };       // Stockfish 10 otherwise leans towards the side to move
 
-const spawnWorker = url => new Worker(url);
-/** False in very old browsers and where the site's security policy forbids WebAssembly. */
-function wasmAllowed() {
-  try { return !!new WebAssembly.Module(Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0)); } catch { return false; }
+/** Builds in order of preference: the first one this browser can run is used. */
+export const ANALYST = [sf19, { ...sf10, ...neutral }, { ...sf10js, ...neutral }];
+export const PLAYER = [sf10, sf10js];                                       // bot ratings were measured on this engine
+
+const PROBE = {
+  wasm: [0, 97, 115, 109, 1, 0, 0, 0],
+  simd: [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11],
+};
+/** False in old browsers and where the site's security policy forbids WebAssembly. */
+function supported(need) {
+  if (!need) return true;
+  try { return !!new WebAssembly.Module(Uint8Array.from(PROBE[need])); } catch { return false; }
 }
+const spawnWorker = url => new Worker(url);
 
 export class Engine {
   #busy = Promise.resolve();
   #job = null;
   #opts = {};
-  /** Contempt 0 keeps scores neutral; by default Stockfish 10 leans towards the side to move. */
-  constructor(spawn = spawnWorker, options = { Contempt: 0 }) { this.spawn = spawn; this.options = options; }
+  constructor(builds = ANALYST, spawn = spawnWorker) { this.builds = builds; this.spawn = spawn; }
 
-  ready() {
-    return this.starting ??= this.#boot(wasmAllowed() ? ENGINE_URLS.wasm : ENGINE_URLS.js)
-      .catch(() => this.#boot(ENGINE_URLS.js))
-      .catch(e => { this.starting = undefined; throw e; });
+  ready() { return this.starting ??= this.#start().catch(e => { this.starting = undefined; throw e; }); }
+  async #start() {
+    let error;
+    for (const build of this.builds.filter(b => supported(b.needs))) {
+      try { return await this.#boot(build); } catch (e) { error = e; }
+    }
+    throw error;
   }
-  #boot(url) {
+  #boot({ url, options = {} }) {
     return new Promise((resolve, reject) => {
       const w = this.spawn(url);
       const fail = e => { clearTimeout(timer); w.terminate(); reject(e instanceof Error ? e : new Error('engine failed')); };
@@ -38,7 +49,7 @@ export class Engine {
         this.worker = w;
         w.onmessage = e => this.#line(String(e.data));
         w.onerror = e => console.error('engine', e.message);
-        for (const [k, v] of Object.entries(this.options)) this.#option(k, v);
+        for (const [k, v] of Object.entries(options)) this.#option(k, v);
         resolve(this);
       };
       w.postMessage('uci');
@@ -53,8 +64,9 @@ export class Engine {
 
   /**
    * Analyse a position. A newer call interrupts the running one.
-   * @param {{fen:string, moves?:string[], turn:'w'|'b', depth?:number, movetime?:number, multipv?:number,
-   *          onInfo?:(r:object)=>void, queue?:boolean}} req  fen+moves lets the engine see repetitions
+   * @param {{fen:string, moves?:string[], turn:'w'|'b', depth?:number, nodes?:number, movetime?:number, multipv?:number,
+   *          fresh?:boolean, onInfo?:(r:object)=>void, queue?:boolean}} req  fen+moves lets the engine see repetitions.
+   *          fresh + nodes gives the same answer every time, on every device
    * @returns {Promise<{lines:{score,pv:string[],depth}[], depth, best, aborted}>} scores are from White's side
    */
   analyse(req) {
@@ -68,8 +80,9 @@ export class Engine {
       return new Promise(resolve => {
         const limit = (req.movetime ?? 25000) + 10000;
         this.#job = { req, lines: [], depth: 0, resolve, timer: setTimeout(() => this.#restart(), limit) };
+        if (req.fresh) this.#send('ucinewgame');
         this.#send(`position fen ${req.fen}${req.moves?.length ? ' moves ' + req.moves.join(' ') : ''}`);
-        this.#send(`go${req.depth ? ' depth ' + req.depth : ''}${req.movetime ? ' movetime ' + req.movetime : ''}`);
+        this.#send('go' + ['depth', 'nodes', 'movetime'].map(k => (req[k] ? ` ${k} ${req[k]}` : '')).join(''));
       });
     };
     const p = this.#busy.then(run, run);
@@ -87,27 +100,38 @@ export class Engine {
     this.worker?.terminate();
     this.worker = null;
     this.starting = undefined;
-    job?.resolve({ lines: job.lines.filter(Boolean), depth: job.depth, best: null, aborted: true });
+    job?.resolve({ lines: job.lines, depth: job.depth, best: null, aborted: true });
   }
-  newGame() { this.ready().then(() => this.#send('ucinewgame')).catch(() => {}); }
   quit() { clearTimeout(this.#job?.timer); this.#restart(); }
 
+  /** Lines arrive in groups, best first. Only whole, exact groups count, so two lines never mix different searches. */
+  #commit(job) {
+    const g = job.group;
+    if (!g?.length || g.rough) return;
+    job.lines = g;
+    job.depth = g[0].depth;
+    job.group = null;
+    if (!job.aborted) job.req.onInfo?.({ lines: job.lines, depth: job.depth });
+  }
   #line(s) {
     const job = this.#job;
     if (!job) return;
     if (s.startsWith('info ') && s.includes(' pv ')) {
-      if (s.includes('bound ')) return;
-      const m = /depth (\d+).*? multipv (\d+) score (cp|mate) (-?\d+).*? pv (.+)$/.exec(s);
+      const m = /depth (\d+).*? multipv (\d+) score (cp|mate) (-?\d+)(.*?) pv (.+)$/.exec(s);
       if (!m) return;
+      const n = +m[2];
+      if (n === 1) { this.#commit(job); job.group = []; }
+      if (!job.group) return;
+      if (m[5].includes('bound')) job.group.rough = true;
       const score = toWhite(m[3] === 'cp' ? { cp: +m[4] } : { mate: +m[4] }, job.req.turn);
-      job.lines[+m[2] - 1] = { score, pv: m[5].trim().split(' '), depth: +m[1] };
-      if (+m[2] === 1) job.depth = +m[1];
-      if (!job.aborted) job.req.onInfo?.({ lines: job.lines.filter(Boolean), depth: job.depth });
+      job.group.push({ score, pv: m[6].trim().split(' '), depth: +m[1] });
+      if (n === (job.req.multipv ?? 1)) this.#commit(job);
     } else if (s.startsWith('bestmove')) {
       const best = s.split(' ')[1];
+      this.#commit(job);
       this.#job = null;
       clearTimeout(job.timer);
-      job.resolve({ lines: job.lines.filter(Boolean), depth: job.depth, best: best === '(none)' ? null : best, aborted: !!job.aborted });
+      job.resolve({ lines: job.lines, depth: job.depth, best: best === '(none)' ? null : best, aborted: !!job.aborted });
     }
   }
 }

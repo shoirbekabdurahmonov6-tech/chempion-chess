@@ -5,7 +5,7 @@ import { TIMES } from './play.js';
 import { settings } from '../storage/settings.js';
 import { db } from '../storage/db.js';
 import { pgnToGame, gameToPgn } from '../game/pgn.js';
-import { copyText } from '../platform.js';
+import { copyText, installWay, install } from '../platform.js';
 import { t } from '../i18n/index.js';
 
 /** A row of mutually exclusive choices. */
@@ -15,11 +15,14 @@ function choice(name, options, value, onpick, cls = '') {
 }
 
 export function openMenu(app) {
+  const way = installWay();
   const item = (ic, label, fn) => h('button', { type: 'button', class: 'item', onclick: () => { d.close(); fn(); } }, icon(ic), label);
   const d = dialog(t('menu'), h('div', { class: 'items' },
-    item('plus', t('newGame'), () => openNewGame(app)), item('list', t('myGames'), () => openArchive(app)),
+    item('plus', t('newGame'), () => openNewGame(app)), item('chart', t('live.title'), () => app.openLive()),
+    item('list', t('myGames'), () => openArchive(app)),
     item('text', t('importPgn'), () => openPgn(app)), item('palette', t('designs'), () => app.openDesigns()),
-    item('gear', t('settings'), () => openSettings())), { cls: 'small' });
+    item('gear', t('settings'), () => openSettings()),
+    way ? item('save', t('install.item'), () => (way === 'prompt' ? install() : dialog(t('install.item'), h('p', {}, t('install.apple')), { cls: 'small' }))) : null), { cls: 'small' });
 }
 
 export function openNewGame(app) {

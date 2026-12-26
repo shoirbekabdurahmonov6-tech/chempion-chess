@@ -46,6 +46,17 @@
 .progress { width: 230px; height: 8px; border-radius: 4px; background: var(--inset); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
 
+/* live analysis */
+.live-pane .title { gap: 8px; } .live-pane .title h1 { width: auto; flex: 1; }
+.live-pane .title small { font-size: 14px; white-space: nowrap; }
+.live-pane .coach { min-height: 66px; }
+.lines { display: flex; flex-direction: column; gap: 4px; min-height: 92px; }
+.ln { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 6px 2px 2px; border: 0; border-radius: 6px; background: var(--inset); text-align: left; font-size: 15.5px; }
+.ln b { flex: none; width: 50px; padding: 3px 0; border-radius: 5px; text-align: center; font-size: 14.5px; }
+.ln b.light { background: #f1ebdc; color: #23211c; } .ln b.dark { background: #2a2823; color: #f1ebdc; box-shadow: inset 0 0 0 1px #fff3; }
+.ln span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc .cell { padding: 3px 0; border-radius: 6px; font-weight: 700; }
+
 @container (max-width: 859px) and (max-aspect-ratio: 5/4) {
   .stage > .panel { justify-self: center; width: min(100cqw - 12px, 560px); padding: 0; border: 0; background: none; box-shadow: none; align-self: start; }
   .pane, .play-pane { height: max(222px, 100cqh - 100cqw - 81px); max-height: 420px; gap: 6px; }
@@ -66,6 +77,10 @@
   .review-pane .grid2 > .primary:last-child:nth-child(odd) { grid-column: auto; }
   .coach { flex: 1; min-height: 0; overflow: auto; } .coach-text { font-size: 16px; padding: 8px 11px; }
   .btn.wide { min-height: 42px; }
+  .live-pane .coach { flex: none; min-height: 42px; max-height: 62px; } .live-pane .coach-text { font-size: 15px; padding: 6px 10px; }
+  .live-pane .lines { min-height: 60px; } .live-pane .ln:nth-child(3), .live-pane .acc, .live-pane .graph { display: none; }
+  .live-pane .moves { display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 34px; padding: 3px 6px; font-size: 16px; }
+  .live-pane .mv-row { display: flex; flex: none; margin-right: 6px; } .live-pane .no { padding-right: 2px; } .live-pane .mv { padding: 2px 5px; }
 }
 
 @container (max-height: 520px) and (min-aspect-ratio: 5/4) {
@@ -75,10 +90,16 @@
   .btn, .status { min-height: 36px; padding: 3px 8px; } .btn.wide { min-height: 40px; }
   .tools .ib { min-width: 30px; height: 36px; }
   .coach { min-height: 0; } .coach-text { font-size: 15px; padding: 7px 10px; }
+  .live-pane .coach { max-height: 64px; overflow: auto; } .live-pane .lines { min-height: 60px; } .live-pane .ln:nth-child(3), .live-pane .acc, .live-pane .graph { display: none; }
   .review-pane .graph { height: 44px; } .review-pane .title h1 { font-size: 18px; }
 }
 
 /* tall phones have room for the graph beside the coach */
 @container (max-width: 520px) and (min-height: 760px) {
   .review-pane .coach + .grid2 + .graph { display: block; }
+  .live-pane .ln:nth-child(3) { display: flex; } .live-pane .acc { display: grid; }
+}
+/* short phones and tablets: the board leaves room for one engine line */
+@container (max-width: 859px) and (min-aspect-ratio: 1/2) and (max-aspect-ratio: 5/4) {
+  .live-pane .lines { min-height: 28px; } .live-pane .ln:nth-child(n+2) { display: none; }
 }

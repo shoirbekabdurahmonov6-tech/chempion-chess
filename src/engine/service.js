@@ -1,10 +1,10 @@
 // Hands out engine workers. One plays, one feeds the eval bar, and Game Review
 // borrows a few more for speed and gives them back.
-import { Engine } from './uci.js';
+import { Engine, PLAYER } from './uci.js';
 
 let player, analyst;
 export const engines = {
-  get player() { return player ??= new Engine(undefined, {}); },      // bot ratings were measured with default options
+  get player() { return player ??= new Engine(PLAYER); },
   get analyst() { return analyst ??= new Engine(); },
   async borrow() {
     const cores = navigator.hardwareConcurrency || 2, low = (navigator.deviceMemory ?? 8) <= 2;

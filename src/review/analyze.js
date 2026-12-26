@@ -1,28 +1,18 @@
 // Runs the engine over a finished game and builds the full review report.
 import { Chess } from '../../vendor/chess.js';
-import { evalCache } from '../engine/eval-cache.js';
+import { evaluate, scoreOf } from '../engine/evaluate.js';
 import { classify, CLASSES } from './classify.js';
 import { winPercent, winFor, gameAccuracy } from '../core/eval-math.js';
 import { loadOpenings, isBook, openingOf } from '../core/openings.js';
 
-export const DEPTHS = { fast: { depth: 12, movetime: 600 }, normal: { depth: 14, movetime: 1500 }, deep: { depth: 18, movetime: 6000 } };
-
 /** Evaluates every position of the game with several engines in parallel. */
 export async function evaluateGame(game, engines, { level = 'normal', onProgress, signal } = {}) {
-  const { depth, movetime } = DEPTHS[level];
   const n = game.moves.length, evals = new Array(n + 1);
   let next = 0, done = 0;
   const work = async engine => {
     while (next <= n && !signal?.aborted) {
-      const i = next++, fen = game.fenAt(i);
-      evals[i] = terminal(fen, i === n ? game : null) ?? evalCache.get(fen, depth, 2);
-      if (!evals[i]) {
-        const res = await engine.analyse({
-          fen: game.startFen, moves: game.uciMoves(i), turn: fen.split(' ')[1], depth, movetime, multipv: 2, queue: true,
-        });
-        evals[i] = { lines: res.lines, depth: res.depth };
-        evalCache.put(fen, evals[i]);
-      }
+      const i = next++;
+      evals[i] = await evaluate(engine, game, i, { level, queue: true });
       onProgress?.(++done / (n + 1));
     }
   };
@@ -30,14 +20,6 @@ export async function evaluateGame(game, engines, { level = 'normal', onProgress
   if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
   return evals;
 }
-
-function terminal(fen, game) {
-  const c = new Chess(fen);
-  if (c.isCheckmate()) return { lines: [], final: { mate: c.turn() === 'w' ? -0.5 : 0.5 } };
-  const drawn = c.isStalemate() || c.isInsufficientMaterial() || (game && ['repetition', 'fifty'].includes(game.reason));
-  return drawn ? { lines: [], final: { cp: 0 } } : null;
-}
-export const scoreOf = e => e?.final ?? e?.lines[0]?.score ?? { cp: 0 };
 
 /**
  * The search after a move sees one step further than the search before it.
@@ -72,11 +54,28 @@ export function phases(moves) {
 /** Rough strength of play in this one game, from accuracy. An estimate, not a real rating. */
 export function performance(accuracy, moveCount) {
   if (accuracy == null || moveCount < 5) return null;
-  const pts = [[40, 200], [55, 500], [65, 800], [72, 1100], [78, 1400], [84, 1750], [89, 2100], [94, 2500], [98, 2900], [100, 3200]];
+  // Median accuracy of our own bots at each level, from 36 games they played against themselves.
+  const pts = [[35, 200], [49, 400], [59, 700], [67, 1000], [72, 1300], [76, 1600], [81, 1900], [87, 2200], [92, 2500], [97, 3000], [100, 3200]];
   let i = pts.findIndex(([a]) => accuracy <= a);
   if (i === 0) return 200;
   const [a0, r0] = pts[i - 1], [a1, r1] = pts[i];
   return Math.round((r0 + (r1 - r0) * (accuracy - a0) / (a1 - a0)) / 50) * 50;
+}
+
+/** The verdict on one move, from the evaluations before (`a`) and after (`b`) it. */
+function judge(game, i, a, b, inBook, prevLoss) {
+  const move = game.moves[i], line = a.lines[0]?.pv ?? [];
+  const r = classify({
+    move, prev: game.moves[i - 1], before: a.lines, after: b.lines, finalScore: b.final,
+    legal: new Chess(move.before).moves().length, inBook, prevLoss,
+  });
+  return { ...r, ply: move.ply, color: move.color, best: line[0] ?? null, line, reply: b.lines[0]?.pv ?? [], score: scoreOf(b), before: scoreOf(a) };
+}
+/** One move judged by itself, before the rest of the game has been worked out. */
+export async function judgeMove(game, i, a, b) {
+  await loadOpenings();
+  const [x, y] = reconcile([a, b], [game.moves[i]]);
+  return judge(game, i, x, y, game.moves.slice(0, i + 1).every(m => isBook(m.after)), 0);
 }
 
 export async function buildReport(game, raw) {
@@ -86,15 +85,9 @@ export async function buildReport(game, raw) {
   let book = true, prevLoss = 0;
   const moves = game.moves.map((move, i) => {
     book = book && isBook(move.after);
-    const chess = new Chess(move.before);
-    const r = classify({
-      move, prev: game.moves[i - 1], before: evals[i].lines, after: evals[i + 1].lines, finalScore: evals[i + 1].final,
-      legal: chess.moves().length, inBook: book, prevLoss,
-    });
+    const r = judge(game, i, evals[i], evals[i + 1], book, prevLoss);
     prevLoss = r.loss;
-    const line = evals[i].lines[0]?.pv ?? [];
-    return { ...r, ply: move.ply, color: move.color, best: line[0] ?? null, line, reply: evals[i + 1].lines[0]?.pv ?? [],
-      score: scoreOf(evals[i + 1]), before: scoreOf(evals[i]) };
+    return r;
   });
   const counts = { w: {}, b: {} };
   for (const k of Object.keys(CLASSES)) counts.w[k] = counts.b[k] = 0;
@@ -106,7 +99,7 @@ export async function buildReport(game, raw) {
   const part = (a, b) => (b > a ? gameAccuracy(wins.slice(a, b + 1), losses.slice(a, b), (a % 2 === 0) === (first === 'w') ? 'w' : 'b') : { w: null, b: null });
   const phase = { opening: part(0, middle), middle: part(middle, end), end: part(end, moves.length) };
   const per = c => moves.filter(m => m.color === c).length;
-  return { moves, evals, wins, counts, accuracy, phase,
+  return { moves, path: game.moves.map(m => m.after), evals, wins, counts, accuracy, phase,
     rating: { w: performance(accuracy.w, per('w')), b: performance(accuracy.b, per('b')) },
     opening: openingOf(game.moves) };
 }

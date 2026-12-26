@@ -12,6 +12,8 @@ export default {
   engineFail: 'Shaxmat dvigateli yuklanmadi. Internetni tekshirib, sahifani yangilang.',
   winW: 'Oqlar yutdi', winB: 'Qoralar yutdi', youWin: 'Siz yutdingiz!', youLose: '{name} yutdi', drawn: 'Durang',
   reason: { checkmate: 'mot bilan', resign: 'taslim boʻlish bilan', timeout: 'vaqt tugadi', timeoutDraw: 'vaqt tugadi, lekin raqibda mot qilishga dona yoʻq', stalemate: 'pat', material: 'mot qilishga dona yetmaydi', repetition: 'uch marta takrorlanish', fifty: '50 yurish qoidasi', agreed: 'kelishuv bilan', imported: '' },
+  update: { ready: 'Ilovaning yangi versiyasi tayyor', now: 'Yangilash' },
+  install: { item: 'Ilovani oʻrnatish', apple: 'Safari pastidagi “Ulashish” tugmasini bosing, soʻng “Bosh ekranga qoʻshish”ni tanlang.' },
   piece: { P: 'piyoda', N: 'ot', B: 'fil', R: 'rux', Q: 'farzin', K: 'shoh' },
   promote: 'Piyoda nimaga aylansin?',
   evalAria: 'Ustunlik: {v}', evalTitle: 'Kimda ustunlik',
@@ -28,7 +30,7 @@ export default {
     tray: 'Donalar roʻyxati', trayD: 'Har bir oʻyinchi yonida nima koʻrinsin',
     trayLost: 'Oʻzi yoʻqotgan', trayTaken: 'Raqibdan olgan',
     level: 'Tahlil chuqurligi', levelD: 'Chuqurroq tahlil aniqroq, lekin sekinroq', fast: 'Tez', normal: 'Oʻrtacha', deep: 'Chuqur',
-    about: 'Dvigatel: Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).',
+    about: 'Baholash: Stockfish 19 Lite, botlar: Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).',
   },
 
   des: {
@@ -40,6 +42,13 @@ export default {
   },
 
   arch: { empty: 'Hali tugagan oʻyin yoʻq. Birinchi oʻyiningiz shu yerda saqlanadi.', open: 'Tahlil', pgn: 'PGN nusxalash', copied: 'PGN nusxalandi', copyFail: 'Nusxalab boʻlmadi', moves: '{n} yurish', pgnHelp: 'Istalgan saytdagi (chess.com, lichess) oʻyin PGN matnini qoʻying va bepul tahlil qiling.', pgnBad: 'PGN oʻqilmadi. Matnni toʻliq nusxalaganingizni tekshiring.', analyse: 'Tahlil qilish' },
+
+  live: {
+    title: 'Jonli tahlil', hello: 'Taxtadagi yurishlarni shu yerda takrorlang. Har bir yurish darhol baholanadi.', checking: '{san}: tekshirilyapti…',
+    depth: 'chuqurlik {n}', playLine: 'Shu yurishni kiritish', undo: 'Oxirgi yurishni oʻchirish', end: 'Tugatish',
+    replaced: 'Yurish almashtirildi, keyingi {n} ta yurish oʻchdi', restore: 'Qaytarish',
+    finish: 'Oʻyinni tugatish', result: 'Oʻyin qanday tugadi?', noResult: 'Natijasiz', discard: 'Oʻchirib, yangidan boshlash',
+  },
 
   rev: {
     title: 'Oʻyin tahlili', working: 'Oʻyin tahlil qilinyapti', back: 'Oʻyinga qaytish', begin: 'Tahlilni boshlash', report: 'Hisobot',

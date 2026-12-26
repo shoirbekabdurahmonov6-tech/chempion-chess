@@ -2,7 +2,8 @@
 import { GameSession } from '../game/session.js';
 import { parsePlacement, findKing, other, rankOf } from '../core/board-map.js';
 import { openingAt } from '../core/openings.js';
-import { evaluateGame, buildReport, keyMoments, scoreOf } from '../review/analyze.js';
+import { evaluateGame, buildReport, keyMoments } from '../review/analyze.js';
+import { evaluate, scoreOf, EVAL_VERSION } from '../engine/evaluate.js';
 import { CLASSES, BAD } from '../review/classify.js';
 import { explain } from '../review/coach.js';
 import { winFor } from '../core/eval-math.js';
@@ -66,7 +67,8 @@ export class ReviewController {
   // --- analysis -----------------------------------------------------------
   async #analyse() {
     const level = settings.get('level'), ctl = this.abort = new AbortController();
-    let evals = this.saved.evals?.level === level ? this.saved.evals.list : null, pool;
+    const old = this.saved.evals;
+    let evals = old?.level === level && old.version === EVAL_VERSION ? old.list : null, pool;
     try {
       if (!evals) {
         const bar = h('div', { class: 'progress' }, h('i')), num = h('b', {}, '0%');
@@ -84,7 +86,7 @@ export class ReviewController {
       this.moments = keyMoments(report);
       const list = evals.map(e => ({ ...e, lines: e.lines.map(l => ({ ...l, pv: l.pv.slice(0, 8) })) }));
       const stored = await db.get('games', this.saved.id) ?? this.saved;
-      db.put('games', { ...stored, evals: { level, list }, accuracy: report.accuracy });
+      db.put('games', { ...stored, evals: { level, version: EVAL_VERSION, list }, accuracy: report.accuracy });
       this.showReport();
     } catch (e) {
       if (e.name === 'AbortError') return;
@@ -226,10 +228,9 @@ export class ReviewController {
     let kind = m.uci === r.best ? 'best' : null;
     if (!kind) {
       this.text.replaceChildren(t('rev.checking'));
-      const res = g.over ? null : await engines.analyst.analyse({ fen: g.fen, turn: g.turn, depth: 12, movetime: 1200 });
+      const res = await evaluate(engines.analyst, g, g.moves.length, { level: settings.get('level') });
       if (this.retry !== m0) return;
-      const score = res ? res.lines[0]?.score : { cp: 0 };
-      kind = g.reason === 'checkmate' || r.wBefore - winFor(score, m.color) <= 5 ? 'excellent' : 'mistake';
+      kind = r.wBefore - winFor(scoreOf(res), m.color) <= 5 ? 'excellent' : 'mistake';
     }
     const ok = kind !== 'mistake';
     sound.play(ok ? 'good' : 'bad');

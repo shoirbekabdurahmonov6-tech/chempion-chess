@@ -1,32 +1,69 @@
 // Uses the real engine: a known game must get the expected review.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Engine } from '../src/engine/uci.js';
+import { Engine, ANALYST, PLAYER } from '../src/engine/uci.js';
 import { GameSession } from '../src/game/session.js';
 import { pgnToGame } from '../src/game/pgn.js';
 import { evaluateGame, buildReport, keyMoments } from '../src/review/analyze.js';
-import { explain } from '../src/review/coach.js';
+import { explain, lineToSan } from '../src/review/coach.js';
+import { LiveReview } from '../src/review/live.js';
+import { evaluate, search, mirrorFen, scoreOf } from '../src/engine/evaluate.js';
 import { BAD } from '../src/review/classify.js';
 import { nodeWorker } from './helpers.mjs';
 
 test('Opera Game review finds the famous sacrifices', async () => {
-  const engines = [new Engine(nodeWorker), new Engine(nodeWorker)];
+  const engines = [new Engine(ANALYST, nodeWorker), new Engine(ANALYST, nodeWorker)];
   const g = GameSession.fromJSON(pgnToGame('1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8# 1-0'));
   const r = await buildReport(g, await evaluateGame(g, engines, { level: 'fast' }));
   const kind = san => r.moves[g.moves.findIndex(m => m.san === san)].kind;
   assert.equal(kind('Qb8+'), 'brilliant');
   assert.equal(kind('e4'), 'book');
   assert.equal(kind('Nxb8'), 'forced');
-  assert.ok(BAD.has(kind('cxb5')), kind('cxb5'));
+  assert.ok(BAD.has(kind('b5')), kind('b5'));
   assert.ok(r.accuracy.w > r.accuracy.b);
   assert.match(r.opening.name, /Philidor/);
   assert.ok(keyMoments(r).length >= 3);
   assert.match(explain(g.moves.at(-1), r.moves.at(-1)), /Mot!/);
 });
 test('a finished position cannot freeze the engine', async () => {
-  const e = new Engine(nodeWorker);
+  const e = new Engine(PLAYER, nodeWorker);
   const mate = await e.analyse({ fen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3', turn: 'w', depth: 8, movetime: -9000 });
   assert.equal(mate.aborted, true);
   assert.equal((await e.analyse({ fen: '7k/8/8/8/8/8/8/K6R w - - 0 1', turn: 'w', depth: 6 })).aborted, false);
+});
+test('evaluation is fair: same answer every time, and no favourite colour', async () => {
+  const a = new Engine(ANALYST, nodeWorker), b = new Engine(ANALYST, nodeWorker), limits = { nodes: 60e3, multipv: 2, fresh: true };
+  const at = startFen => new GameSession({ players: { w: {}, b: {} }, startFen });
+  const line = 'e2e4 e7e5 g1f3 d7d6 d2d4 c8g4 d4e5 g4f3'.split(' '), g = at(), m = at(mirrorFen(g.startFen));
+  for (const u of line) { g.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); m.move({ from: u[0] + (9 - u[1]), to: u[2] + (9 - u[3]) }); }
+  const first = await search(a, g, 8, limits);
+  for (const ply of [0, 3, 6, 8]) {
+    const x = await search(a, g, ply, limits), y = await search(b, m, ply, limits);
+    assert.deepEqual(x.lines.map(l => l.score.cp), y.lines.map(l => -l.score.cp || 0), `ply ${ply}`);
+  }
+  assert.deepEqual(await search(b, g, 8, limits), first);          // another worker, after other work
+  const start = await evaluate(a, g, 0, { level: 'fast' });
+  assert.deepEqual(scoreOf(start), { cp: 0 });
+  assert.ok(Math.abs(start.lines[0].score.cp) < 60);
+});
+test('live analysis gives the same verdicts as Game Review', async () => {
+  const uci = 'e2e4 e7e5 g1f3 d7d6 d2d4 c8g4 d4e5 g4f3 d1f3 d6e5 f1c4 g8f6 f3b3 f6e4'.split(' ');
+  const live = new LiveReview(new Engine(ANALYST, nodeWorker)), g = new GameSession({ players: { w: {}, b: {} } }), single = [];
+  live.on('move', x => single.push(x.entry.kind));
+  const next = () => new Promise((ok, no) => { const off = live.on('report', r => { off(); ok(r); }); live.on('fail', no); });
+  let report;
+  for (const u of uci) {
+    g.move({ from: u.slice(0, 2), to: u.slice(2, 4) });
+    const wait = next();
+    live.follow(g, g.moves.length, 'fast');
+    report = await wait;
+  }
+  live.stop();
+  const review = await buildReport(g, await evaluateGame(g, [new Engine(ANALYST, nodeWorker)], { level: 'fast' }));
+  assert.deepEqual(report.moves.map(m => m.kind), review.moves.map(m => m.kind));
+  assert.deepEqual(report.accuracy, review.accuracy);
+  assert.equal(report.moves.at(-1).kind, 'blunder');
+  assert.equal(single.at(-1), 'blunder');
+  assert.match(lineToSan(g.fen, report.moves.at(-1).reply), /^8\. Bxf7\+ Ke7 9\. /);
 });
 test.after(() => setTimeout(() => process.exit(), 100));

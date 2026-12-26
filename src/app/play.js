@@ -5,7 +5,7 @@ import { premoveTargets } from '../core/premove.js';
 import { loadOpenings, openingOf } from '../core/openings.js';
 import { botById, botMove, acceptsDraw } from '../engine/bots.js';
 import { engines } from '../engine/service.js';
-import { evalCache } from '../engine/eval-cache.js';
+import { evaluate, known, scoreNow, scoreOf } from '../engine/evaluate.js';
 import { settings, read, write } from '../storage/settings.js';
 import { db } from '../storage/db.js';
 import { h, button, iconButton, confirmBox, toast } from '../ui/dom.js';
@@ -14,6 +14,7 @@ import { sound } from '../ui/sound.js';
 import { t } from '../i18n/index.js';
 
 const CURRENT = 'ccuz.current';
+const STEADY = 10;               // search depth from which a score is calm enough to show
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export const TIMES = ['none', '1+0', '3+2', '5+0', '10+0', '15+10', '30+0'];
@@ -38,7 +39,6 @@ export class PlayController {
     const players = mode === 'bot'
       ? { [me]: { type: 'human', name: t('you') }, [other(me)]: { type: 'bot', botId: b.id, name: b.name, elo: b.elo, piece: b.piece } }
       : { w: { type: 'human', name: t('player1') }, b: { type: 'human', name: t('player2') } };
-    evalCache.clear();
     this.load(new GameSession({ players, timeControl: parseTime(time) }));
   }
   resume() {
@@ -152,7 +152,7 @@ export class PlayController {
     const s = this.session;
     if (s.over) return;
     if (!this.human) { if (await confirmBox(t('drawAsk'), t('yes'), t('cancel'))) s.finish('1/2-1/2', 'agreed'); return; }
-    const score = evalCache.get(s.fen)?.lines[0]?.score ?? this.score;
+    const e = known(s, s.moves.length, settings.get('level')), score = e ? scoreOf(e) : this.score;
     if (acceptsDraw(score, other(this.human), s.moves.length)) s.finish('1/2-1/2', 'agreed');
     else toast(t('drawNo', { name: this.bot.name }));
   }
@@ -160,9 +160,7 @@ export class PlayController {
     const s = this.session, fen = s.fen;
     if (s.over || (this.human && s.turn !== this.human)) return;
     this.goto(null);
-    let e = evalCache.get(fen, 8);
-    if (!e) e = await engines.analyst.analyse({ fen, turn: s.turn, depth: 12, movetime: 700, multipv: 2 });
-    const u = e.lines[0]?.pv[0];
+    const u = (await evaluate(engines.analyst, s, s.moves.length, { level: settings.get('level') })).lines[0]?.pv[0];
     if (u && s.fen === fen) this.ui.board.setArrows([{ from: u.slice(0, 2), to: u.slice(2, 4), color: '#5fb04a' }]);
   }
   goto(ply) {
@@ -212,7 +210,7 @@ export class PlayController {
     this.list.render(s.moves, ply, null, s.startTurn);
     this.#status();
     this.#opening();
-    this.#evaluate(ply, fen);
+    this.#evaluate(ply);
   }
   #clocks() {
     const s = this.session, c = s.clock;
@@ -243,26 +241,21 @@ export class PlayController {
     this.opening.textContent = o ? `${o.eco} · ${o.name}` : '';
     this.opening.hidden = !o;
   }
-  async #evaluate(ply, fen) {
-    const { evalBar } = this.ui, s = this.session;
+  async #evaluate(ply) {
+    const { evalBar } = this.ui, s = this.session, level = settings.get('level');
     if (!settings.get('evalBar')) return;
-    if (ply === s.moves.length && s.chess.isGameOver()) {      // nothing left to search
-      engines.analyst.stop();
-      evalBar.set(this.score = s.chess.isCheckmate() ? { mate: s.turn === 'b' ? .5 : -.5 } : { cp: 0 });
-      return;
-    }
-    const hit = evalCache.get(fen, 12, 2);
-    if (hit) { engines.analyst.stop(); this.score = hit.lines[0].score; evalBar.set(this.score); return; }
-    if (this.evalFen === fen) return;
-    this.evalFen = fen;
+    const show = e => { this.score = scoreNow(s, ply, e); evalBar.set(this.score); };
+    const e = known(s, ply, level), key = `${s.id} ${ply} ${s.fenAt(ply)}`;
+    if (e || !ply) show(e);
+    if (e) { this.evaluating = null; engines.analyst.stop(); return; }
+    if (this.evaluating === key) return;
+    this.evaluating = key;
+    const fresh = () => this.active && this.evaluating === key;
     try {
-      const res = await engines.analyst.analyse({
-        fen: s.startFen, moves: s.uciMoves(ply), turn: fen.split(' ')[1], depth: 14, movetime: 900, multipv: 2,
-        onInfo: r => { if (r.depth >= 6 && this.active && this.evalFen === fen) { this.score = r.lines[0].score; evalBar.set(this.score); } },
-      });
-      if (!res.aborted) evalCache.put(fen, res);
+      const res = await evaluate(engines.analyst, s, ply, { level, onInfo: r => { if (r.depth >= STEADY && fresh()) show(r); } });
+      if (fresh() && !res.aborted) show(res);
     } catch { /* the bot turn reports engine trouble */ }
-    if (this.evalFen === fen) this.evalFen = null;
+    if (this.evaluating === key) this.evaluating = null;
   }
 
   #buildPanel() {

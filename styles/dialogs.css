@@ -42,3 +42,5 @@ textarea { width: 100%; font: 16px/1.4 ui-monospace, monospace; padding: 10px; b
 .mini i { background: center / contain no-repeat; }
 .adds { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 9px; }
 .add { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: var(--r); background: none; text-align: left; } .add .ico { width: 28px; height: 28px; color: var(--accent); }
+.field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 15px; }
+.field input { min-width: 0; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--inset); color: var(--ink); font: inherit; font-size: 17px; }

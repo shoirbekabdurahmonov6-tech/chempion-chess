@@ -13,3 +13,8 @@ test('texts exist', () => {
   for (const f of files) for (const [, key] of readFileSync(src + f, 'utf8').matchAll(/\bt\('([\w.]+)'[,)]/g))
     assert.equal(typeof key.split('.').reduce((o, k) => o?.[k], uz), 'string', `${f}: ${key}`);
 });
+
+test('sw.js lists the current files (fix: npm run release)', async () => {
+  const { stamped, current } = await import('../tools/release.mjs');
+  assert.equal(current(), stamped());
+});

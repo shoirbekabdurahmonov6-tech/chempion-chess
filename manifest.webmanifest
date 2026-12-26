@@ -1,9 +1,38 @@
 {
-  "name": "Chempion Chess Uz", "short_name": "Chempion Chess", "lang": "uz", "start_url": "./", "scope": "./", "display": "standalone",
-  "background_color": "#181614", "theme_color": "#181614",
+  "id": "./",
+  "name": "Chempion Chess Uz",
+  "short_name": "Chempion Chess",
+  "description": "Oʻzbekcha shaxmat: botlar, jonli tahlil va oʻyin tahlili. Internetsiz ham ishlaydi.",
+  "lang": "uz",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "categories": [
+    "games"
+  ],
+  "background_color": "#181614",
+  "theme_color": "#181614",
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }

@@ -51,9 +51,10 @@ export function confirmBox(text, yes, no) {
 }
 
 let toastTimer;
-export function toast(text, ms = 3200) {
+/** @param {{label:string, fn:()=>void}} [action] optional button inside the message */
+export function toast(text, ms = 3200, action) {
   const el = document.getElementById('toast');
-  el.textContent = text;
+  el.replaceChildren(text, ...(action ? [button(action.label, () => { el.classList.remove('on'); action.fn(); }, 'link')] : []));
   // The popover layer keeps the message above open dialogs.
   try { el.hidePopover(); el.showPopover(); } catch { /* old browser */ }
   requestAnimationFrame(() => el.classList.add('on'));
