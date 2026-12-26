@@ -1,0 +1,14 @@
+{
+  // The game server on Cloudflare Workers. Cloudflare publishes it by itself after every change on main.
+  "name": "chempion-chess",
+  "main": "server/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "PLAYERS", "class_name": "Players" },
+      { "name": "ROOMS", "class_name": "Room" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Players", "Room"] }],
+  "observability": { "enabled": true }
+}

@@ -1,18 +1,14 @@
 // Menu, new game, settings, archive, PGN import, game over.
-import { h, icon, button, iconButton, dialog, confirmBox, toast } from '../ui/dom.js';
+import { h, icon, button, iconButton, dialog, choice, toast } from '../ui/dom.js';
+import { signed, gained } from '../ui/playerbar.js';
 import { BOTS } from '../engine/bots.js';
-import { TIMES } from './play.js';
+import { TIMES, timeName, showAgain } from './play.js';
+import { account } from '../net/account.js';
 import { settings } from '../storage/settings.js';
 import { db } from '../storage/db.js';
 import { pgnToGame, gameToPgn } from '../game/pgn.js';
 import { copyText, installWay, install } from '../platform.js';
 import { t } from '../i18n/index.js';
-
-/** A row of mutually exclusive choices. */
-function choice(name, options, value, onpick, cls = '') {
-  return h('div', { class: 'choice ' + cls, role: 'radiogroup', 'aria-label': name }, options.map(([v, label]) =>
-    h('label', {}, h('input', { type: 'radio', name, id: `${name}-${v}`, value: v, checked: v === value, onchange: () => onpick(v) }), h('span', {}, label))));
-}
 
 export function openMenu(app) {
   const way = installWay();
@@ -20,7 +16,9 @@ export function openMenu(app) {
   const now = app.play.active && !app.play.session.over && app.play.session.moves.length;
   const d = dialog(t('menu'), h('div', { class: 'items' },
     app.play.active ? h('div', { class: 'row2' }, item('flip', t('short.flip'), () => app.play.flip()), now ? item('equal', t('draw'), () => app.play.draw()) : null) : null,
-    item('plus', t('newGame'), () => openNewGame(app)), item('chart', t('live.title'), () => app.openLive()),
+    item('plus', t('newGame'), () => openNewGame(app)),
+    account.available ? item('people', h('span', {}, t('net.title'), account.me ? h('small', {}, t('net.myRating', account.me)) : null), () => app.openOnline()) : null,
+    item('chart', t('live.title'), () => app.openLive()),
     item('list', t('myGames'), () => openArchive(app)),
     item('text', t('importPgn'), () => openPgn(app)), item('palette', t('designs'), () => app.openDesigns()),
     item('gear', t('settings'), () => openSettings()),
@@ -39,12 +37,11 @@ export function openNewGame(app) {
     choice('color', [['w', t('white')], ['random', t('random')], ['b', t('black')]], o.color, v => { o.color = v; }));
   const show = v => { o.mode = v; botPart.hidden = v !== 'bot'; };
   const d = dialog(t('newGame'), h('div', { class: 'stack' },
-    choice('mode', [['bot', t('vsBot')], ['local', t('twoPlayers')]], o.mode, show), botPart,
+    choice('mode', [['bot', t('vsBot')], ['local', t('twoPlayers')], ...(account.available ? [['net', t('net.short')]] : [])], o.mode, v => { if (v === 'net') { d.close(); app.openOnline(); } else show(v); }), botPart,
     h('h3', {}, t('time')),
-    choice('time', TIMES.map(x => [x, x === 'none' ? t('noTime') : x.replace(/\+0$/, ' daq')]), o.time, v => { o.time = v; }, 'wrap'),
+    choice('time', TIMES.map(x => [x, timeName(x)]), o.time, v => { o.time = v; }, 'wrap'),
     button(t('start'), async () => {
-      const s = app.play.session;
-      if (s && !s.over && s.moves.length > 3 && !await confirmBox(t('newAsk'), t('yes'), t('cancel'))) return;
+      if (!await app.play.mayLeave()) return;
       d.close();
       app.newGame(o);
     }, 'primary wide')));
@@ -65,6 +62,11 @@ export function openSettings() {
     h('p', { class: 'note' }, t('set.about'))));
 }
 
+/** What a game against a person adds to the list: rating points, and whether the opponent had left the app. */
+function online(g) {
+  const me = ['w', 'b'].find(c => g.players[c].type === 'human'), rival = Object.values(g.players).find(p => p.type === 'online');
+  return !rival ? [] : [g.players[me].delta != null ? t('net.points', { n: signed(g.players[me].delta) }) : null, rival.out ? t('net.outShort', rival.out) : null];
+}
 const resultText = g => (g.result === '1/2-1/2' ? '½–½' : g.result === '1-0' ? '1–0' : g.result === '0-1' ? '0–1' : '*');
 
 export async function openArchive(app) {
@@ -74,7 +76,7 @@ export async function openArchive(app) {
     h('button', { type: 'button', class: 'item', onclick: () => { d.close(); app.review(g); } },
       h('b', { class: 'res' }, resultText(g)),
       h('span', {}, `${g.players.w.name} – ${g.players.b.name}`,
-        h('small', {}, [new Date(g.date).toLocaleDateString('uz-Latn-UZ'), t('arch.moves', { n: Math.ceil(g.uci.length / 2) }), g.accuracy?.w != null ? `${g.accuracy.w.toFixed(0)}% / ${(g.accuracy.b ?? 0).toFixed(0)}%` : null].filter(Boolean).join(' · ')))),
+        h('small', {}, [new Date(g.date).toLocaleDateString('uz-Latn-UZ'), t('arch.moves', { n: Math.ceil(g.uci.length / 2) }), g.accuracy?.w != null ? `${g.accuracy.w.toFixed(0)}% / ${(g.accuracy.b ?? 0).toFixed(0)}%` : null, ...online(g)].filter(Boolean).join(' · ')))),
     iconButton('text', t('arch.pgn'), async () => toast(await copyText(gameToPgn(g)) ? t('arch.copied') : t('arch.copyFail'))),
     iconButton('trash', t('remove'), async () => { await db.remove('games', g.id); games.splice(games.indexOf(g), 1); draw(); }))) : [h('p', { class: 'empty' }, t('arch.empty'))]));
   draw();
@@ -95,11 +97,21 @@ export function openPgn(app) {
 }
 
 export function openGameOver(app, s) {
-  const me = app.play.human, won = s.result === '1-0' ? 'w' : s.result === '0-1' ? 'b' : null;
-  const title = !won ? t('drawn') : me ? (won === me ? t('youWin') : t('youLose', { name: app.play.bot.name })) : t(won === 'w' ? 'winW' : 'winB');
+  const me = app.play.human, { rival, room } = app.play, won = s.result === '1-0' ? 'w' : s.result === '0-1' ? 'b' : null;
+  const title = s.result === '*' ? t('net.off') : !won ? t('drawn') : me ? (won === me ? t('youWin') : t('youLose', { name: rival.name })) : t(won === 'w' ? 'winW' : 'winB');
+  const gain = h('p', { class: 'gain' }), again = button(t('rematch'), () => { if (room) { if (!room.rematch()) toast(t('net.offline')); } else { d.close(); app.newGame({}); } });
+  const draw = () => {
+    const { elo, delta } = s.players[me];
+    gain.hidden = delta == null;
+    if (delta != null) gain.replaceChildren(`${t('net.rating')}: ${elo} → ${elo + delta} `, gained(delta));
+    showAgain(again, room);
+  };
   const d = dialog(title, h('div', { class: 'stack center' },
     h('div', { class: 'trophy' }, h('i', { class: `pc ${won ?? 'w'}K` }), won ? null : h('i', { class: 'pc bK' })),
-    h('p', {}, t('reason.' + s.reason)),
+    h('p', {}, t('reason.' + s.reason)), room ? gain : null,
+    rival?.out ? h('p', { class: 'note' }, t('net.outReport', { name: rival.name, ...rival.out })) : null,
     s.moves.length >= 2 ? button(t('review'), () => { d.close(); app.review(s.toJSON()); }, 'primary wide') : null,
-    h('div', { class: 'grid2' }, button(t('rematch'), () => { d.close(); app.newGame({}); }), button(t('newGame'), () => { d.close(); openNewGame(app); }))), { cls: 'small' });
+    h('div', { class: 'grid2' }, again, button(t('newGame'), () => { d.close(); openNewGame(app); }))), { cls: 'small', onclose: () => stop?.() });
+  const stop = room?.on('change', draw);
+  if (room) draw();
 }

@@ -19,6 +19,13 @@ Maqsad: bitta oʻzgarish uchun bitta-ikkita kichik faylni oʻqish kifoya boʻlsi
 | Taxta: bosish, sudrash, strelka, belgi | `src/ui/board.js`, `styles/board.css` |
 | Ustunlik ustuni | `src/ui/evalbar.js` |
 | Oʻyinchi paneli, chiqqan donalar, soat | `src/ui/playerbar.js` |
+| Onlayn oʻyin: kirish, xona ochish, taklif, kutish oynasi | `src/app/online.js` |
+| Onlayn oʻyin ekrani: raqib holati, durang savoli, qayta oʻynash | `src/app/play.js` (`#roomStatus`) |
+| Reyting qoidasi: oʻyindan keyin necha ball oʻtadi | `src/core/ladder.js` |
+| Server qoidalari: yurish, soat, natija, ilovadan chiqish | `server/referee.js` |
+| Server: ulanishlar va xonalar; akkaunt va reytinglar; Google | `server/room.js`; `server/players.js`; `server/google.js` |
+| Server bilan aloqa, uzilgandan keyin tiklash | `src/net/room.js` (oʻyin), `src/net/account.js` (akkaunt) |
+| Server manzili, Google Client ID | `src/net/config.js` |
 | Menyu, yangi oʻyin, sozlamalar, arxiv | `src/app/dialogs.js`, `styles/dialogs.css` |
 | Dizaynlar oynasi | `src/app/designs.js` |
 | Dizayn formati, import, qoʻllash | `src/themes/` + `THEMES.md` |
@@ -29,17 +36,21 @@ Maqsad: bitta oʻzgarish uchun bitta-ikkita kichik faylni oʻqish kifoya boʻlsi
 
 ## Qatlamlar
 
-`core` (sof hisob) → `game`, `engine`, `review` (ekransiz mantiq) → `ui` (qoidalarni bilmaydigan qismlar) → `app` (hammasini ulaydi). Pastki qatlam yuqoridagini import qilmaydi, faqat `ui/movelist.js` va `ui/graph.js` belgilarni `classify.js` dan oladi.
+`core` (sof hisob) → `game`, `engine`, `review`, `net` (ekransiz mantiq) → `ui` (qoidalarni bilmaydigan qismlar) → `app` (hammasini ulaydi). `server/` alohida ishlaydi, ilovadan faqat `ladder.js`, `names.js`, `net/config.js` va `vendor/chess.js` ni oladi. Pastki qatlam yuqoridagini import qilmaydi, faqat `ui/movelist.js` va `ui/graph.js` belgilarni `classify.js` dan oladi.
 
-Qismlar hodisalar orqali gaplashadi. `GameSession` yuboradi: `move`, `undo`, `turn`, `premoves`, `end`, `tick`.
+Qismlar hodisalar orqali gaplashadi. `GameSession` yuboradi: `move`, `undo`, `turn`, `premoves`, `end`, `tick`, `flag` (faqat onlayn).
 
-## Onlayn oʻyin qoʻshish
+## Onlayn oʻyin
 
-1. `players` ga `type: 'online'` qoʻying.
-2. `play.js` dagi `#next()` ichida shu tur uchun serverdan yurish kuting va `session.move()` ni chaqiring.
-3. `session.on('move')` da oʻz yurishingizni serverga yuboring.
+Ikki qurilma bir-biriga emas, serverga ulanadi (Cloudflare Workers, sozlamasi `wrangler.jsonc`), shuning uchun bitta Wi-Fi da ham, boshqa shaharda ham bir xil ishlaydi. Yurish toʻgʻriligi, vaqt va natijani server hal qiladi, reytingni ham faqat u oʻzgartiradi.
 
-Taxta, soat, tahlil va dizaynlar oʻzgarmaydi.
+1. `online.js` xona ochadi yoki kod bilan kiradi va `net/room.js` dagi `Room` ni yaratadi.
+2. Server har bir oʻzgarishdan keyin oʻyinning toʻliq holatini yuboradi. `Room` uni oddiy `GameSession` ga aylantiradi: raqibning turi `'online'`. Oʻz yurishi darhol koʻrinadi, server rad etsa, qaytarib olinadi.
+3. `play.js` uni boshqa oʻyinlar kabi koʻrsatadi, faqat ustunlik ustuni, maslahat va yurishni qaytarish oʻyin tugaguncha yoʻq (`fair`).
+
+Qoidalar (`referee.js`): reytingli oʻyinda vaqt boʻlishi shart, ranglar tasodifiy, qayta oʻyinda almashadi. Soat ikkala birinchi yurishdan keyin yuradi, har yurishda koʻpi bilan 0,5 soniya tarmoq kechikishi hisobga olinmaydi. Yurish navbati raqibda boʻlsa-yu, u 60 soniya ilovada boʻlmasa, gʻalabani olish mumkin. Ikkala tomon yurmasdan toʻxtatilgan oʻyin bekor boʻladi. Ilovadan chiqishlar soni va vaqti ikkala oʻyinchiga koʻrinadi va oʻyin bilan saqlanadi. Sahifa ekran rasmini yoki fokus olmaydigan suzuvchi oynani koʻra olmaydi.
+
+Server `main` dagi har bir oʻzgarishdan keyin Cloudflare da oʻzi yangilanadi. Kompyuterda sinash: `npx wrangler dev`, soʻng `net/config.js` da `SERVER` ni vaqtincha `http://localhost:8787` qiling. Eski ilovalar yangi server bilan gaplasha olmaydigan oʻzgarish boʻlsa, `PROTOCOL` ni oshiring. Google Client ID maxfiy emas; Client secret esa ishlatilmaydi va kodga yozilmaydi.
 
 ## Bilib qoʻyish kerak
 

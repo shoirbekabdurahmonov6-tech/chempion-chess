@@ -24,7 +24,9 @@
 .av .ico { fill: currentColor; stroke: none; width: 24px; height: 24px; }
 .who { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 18px; flex: 0 1 auto; overflow: hidden; }
 .who b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.elo { color: var(--muted); }
+.elo { flex: none; color: var(--muted); }
+.out { display: flex; align-items: center; gap: 2px; flex: none; } .out .ico { width: 20px; height: 20px; }
+.up { color: color-mix(in srgb, #3fb950 72%, var(--ink)); } .down, .out { color: color-mix(in srgb, #ff5a3c 68%, var(--ink)); }
 .traybox { display: flex; align-items: center; gap: 6px; flex: 1 1 0; overflow: hidden; }
 .tray { display: flex; align-items: center; height: 31px; padding: 0 6px 0 14px; border-radius: 6px; overflow: hidden; }
 .tray:empty { display: none; }
@@ -105,6 +107,7 @@
   .no-coords .table { --rl: 0px; --rt: 0px; }
   .stage:has(.review-pane) .table { --bar: 34px; --rest: 226px; }
   .stage:has(.live-pane) .table { --rest: 258px; }
+  .stage:has(.ask:not([hidden])) .table { --rest: 190px; }
   .stage:has(.report) .table { display: none; }
   .mid { flex-direction: column; align-items: center; gap: var(--gap); }
   .evalbar { width: calc(var(--cell) * 8); height: var(--ev); border: 0; border-radius: 0; }

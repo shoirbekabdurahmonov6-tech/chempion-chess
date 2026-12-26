@@ -12,7 +12,7 @@ export default {
   resignAsk: 'Taslim boʻlasizmi?', drawAsk: 'Ikkala oʻyinchi ham durangga rozimi?', drawNo: '{name} durangga rozi boʻlmadi', newAsk: 'Hozirgi oʻyin tugatilsinmi?',
   engineFail: 'Shaxmat dvigateli yuklanmadi. Internetni tekshirib, sahifani yangilang.',
   winW: 'Oqlar yutdi', winB: 'Qoralar yutdi', youWin: 'Siz yutdingiz!', youLose: '{name} yutdi', drawn: 'Durang',
-  reason: { checkmate: 'mot bilan', resign: 'taslim boʻlish bilan', timeout: 'vaqt tugadi', timeoutDraw: 'vaqt tugadi, lekin raqibda mot qilishga dona yoʻq', stalemate: 'pat', material: 'mot qilishga dona yetmaydi', repetition: 'uch marta takrorlanish', fifty: '50 yurish qoidasi', agreed: 'kelishuv bilan', imported: '' },
+  reason: { checkmate: 'mot bilan', resign: 'taslim boʻlish bilan', timeout: 'vaqt tugadi', timeoutDraw: 'vaqt tugadi, lekin raqibda mot qilishga dona yoʻq', stalemate: 'pat', material: 'mot qilishga dona yetmaydi', repetition: 'uch marta takrorlanish', fifty: '50 yurish qoidasi', agreed: 'kelishuv bilan', left: 'oʻyinni tashlab ketish bilan', aborted: 'boshlanmasdan toʻxtatildi', gone: 'xona yopildi', imported: '' },
   update: { ready: 'Ilovaning yangi versiyasi tayyor', now: 'Yangilash' },
   install: { item: 'Ilovani oʻrnatish', apple: 'Safari pastidagi “Ulashish” tugmasini bosing, soʻng “Bosh ekranga qoʻshish”ni tanlang.' },
   piece: { P: 'piyoda', N: 'ot', B: 'fil', R: 'rux', Q: 'farzin', K: 'shoh' },
@@ -21,7 +21,7 @@ export default {
   lostTitle: 'Oʻyindan chiqqan donalar', takenTitle: 'Urib olingan donalar',
 
   set: {
-    myElo: 'Reytingingiz', myEloD: 'Oʻyin darajasi shu reytingdan boshlab hisoblanadi',
+    myElo: 'Taxminiy kuchingiz', myEloD: 'Botlar bilan oʻynaganda oʻyin darajasi shundan boshlab hisoblanadi. Onlayn reytingga aloqasi yoʻq',
     evalBar: 'Ustunlik ustuni', evalBarD: 'Taxta yonida (telefonda ustida) kim yutayotganini koʻrsatadi',
     premove: 'Oldindan yurish', premoveD: 'Raqib oʻylayotganda keyingi yurishlarni navbatga qoʻying',
     dots: 'Mumkin boʻlgan yurishlar', dotsD: 'Dona tanlanganda kataklarni belgilaydi',
@@ -33,6 +33,34 @@ export default {
     trayLost: 'Oʻzi yoʻqotgan', trayTaken: 'Raqibdan olgan',
     level: 'Tahlil chuqurligi', levelD: 'Chuqurroq tahlil aniqroq, lekin sekinroq', fast: 'Tez', normal: 'Oʻrtacha', deep: 'Chuqur',
     about: 'Baholash: Stockfish 19 Lite, botlar: Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).',
+  },
+
+  // Against people on other devices
+  net: {
+    title: 'Onlayn oʻyin', short: 'Onlayn', rating: 'Reyting', myRating: 'Reytingingiz: {elo}', record: '{won} yutuq · {drawn} durang · {lost} magʻlubiyat',
+    signIn: 'Boshqa qurilmadagi odam bilan reytingli oʻynash uchun Google akkauntingiz bilan kiring. Har kim 1200 reytingdan boshlaydi.',
+    signInJoin: 'Sizni oʻyinga taklif qilishdi. Xonaga kirish uchun Google akkauntingiz bilan kiring.',
+    google: 'Google orqali kirish', privacy: 'Googledan faqat ismingiz va akkaunt raqami olinadi. Pochta manzilingiz olinmaydi.',
+    otherBrowser: 'Google kirishga ruxsat bermasa, havolani nusxalab, Chrome yoki Safari brauzerida oching.', copy: 'Havolani nusxalash',
+    name: 'Ismingiz', signOut: 'Akkauntdan chiqish', busy: 'Hozir oʻyin ketyapti. Yangi xona ochish uchun avval uni tugating.',
+    rated: 'Reytingli', ratedD: 'Yutqazgan oʻyinchidan yutganga 1 dan 15 gacha ball oʻtadi. Ranglar tasodifiy tanlanadi.', casual: 'Doʻstona', casualD: 'Reyting oʻzgarmaydi.',
+    fair: 'Oʻyin tugaguncha ikkalangizda ham ustunlik ustuni, maslahat va tahlil oʻchiq. Ilovadan chiqsangiz, raqibingiz buni koʻradi.',
+    new: 'Yangi xona', create: 'Xona ochish', byCode: 'Kod bilan kirish', join: 'Kirish', entering: 'Xonaga kirish', joinD: 'Raqibingiz ochgan xonaning 6 raqamli kodini yozing.', code: 'Xona kodi', codeShort: 'Kod 6 ta raqamdan iborat',
+    room: 'Xona tayyor', invite: 'Raqibingiz telefon kamerasini shu QR kodga tutsin yoki ilovasida “Kod bilan kirish”ni tanlab, raqamlarni yozsin.', qr: 'Xona havolasining QR kodi',
+    send: 'Havolani yuborish', copied: 'Havola nusxalandi', inviteText: 'Chempion Chessda oʻynaymizmi? Xona kodi: {code}',
+    connecting: 'Serverga ulanyapmiz…', waiting: 'Raqibni kutyapmiz…', hostAway: 'Raqib hozir ilovada emas, kutyapmiz…',
+    beginW: 'Siz oqlarda.', beginB: 'Siz qoralarda.', stakes: 'Yutuq {win}, durang {draw}, magʻlubiyat {loss}',
+    abortAsk: 'Oʻyin hali boshlanmadi. Bekor qilinsinmi?', leaveAsk: 'Oʻyindan chiqsangiz, yutqazasiz. Chiqasizmi?',
+    drawAsk: '{name} durang taklif qilyapti', agree: 'Rozi', no: 'Yoʻq', offering: 'Durang taklif qildingiz. Javobini kutyapmiz', offerLater: 'Hozir durang taklif qilib boʻlmaydi. Bir necha yurishdan keyin urinib koʻring.',
+    yourTurnAway: 'Sizning yurishingiz (raqib ilovada emas)', outNow: '{name} ilovadan chiqdi: {n} s', gone: '{name} bilan aloqa uzildi: {n} s', claimAsk: '{name} qaytmadi', claim: 'Gʻalabani olish', callOff: 'Bekor qilish',
+    outTitle: 'Ilovadan {n} marta chiqdi, jami {s} soniya', outShort: 'raqib {n} marta chiqqan', outReport: '{name} oʻyin paytida ilovadan {n} marta chiqdi, jami {s} soniya.',
+    points: 'reyting {n}', off: 'Oʻyin bekor qilindi', left: 'Xona yopildi', againAsk: '{name} yana oʻynashni taklif qilyapti', againWait: 'Javobini kutyapmiz…', againGone: 'Raqib ilovada emas', againYes: 'Raqib rozi: boshlash',
+    elsewhere: 'Oʻyin boshqa oynada ochildi', here: 'Shu yerda davom etish', offline: 'Server bilan aloqa yoʻq. Birozdan keyin urinib koʻring.',
+    err: {
+      signin: 'Akkauntga qaytadan kiring', net: 'Serverga ulanib boʻlmadi. Internetni tekshiring.', none: 'Bunday xona yoʻq yoki u yopilgan', own: 'Bu xonani shu akkauntning oʻzi ochgan. Raqib boshqa Google akkaunti bilan kirishi kerak.', taken: 'Bu xonada ikki kishi oʻynayapti',
+      version: 'Ilovaning yangi versiyasi chiqqan. Sahifani yangilang.', many: 'Juda koʻp xona ochdingiz. Bir soatdan keyin urinib koʻring.', google: 'Google orqali kirib boʻlmadi. Qayta urinib koʻring.',
+      elsewhere: 'Xona boshqa oynada ochildi', server: 'Serverda xato. Birozdan keyin urinib koʻring.',
+    },
   },
 
   des: {

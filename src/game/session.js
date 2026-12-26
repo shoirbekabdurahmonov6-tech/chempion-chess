@@ -6,29 +6,33 @@ import { parsePlacement, other } from '../core/board-map.js';
 import { applyPremoves } from '../core/premove.js';
 
 /**
- * Events: move{move}, undo, turn{color}, premoves, end{result,reason}, tick
- * Player: {type:'human'|'bot', name, elo?, botId?}. A new kind of player (for
- * example an online opponent) only has to call session.move() on its turn.
+ * Events: move{move}, undo, turn{color}, premoves, end{result,reason}, tick, flag{color} (online only)
+ * Player: {type:'human'|'bot'|'online', name, elo?, botId?, delta?, out?}. Against an online opponent
+ * the server is the referee: net/room.js brings their moves, the clock times and the result.
  */
 export class GameSession extends Emitter {
-  constructor({ players, timeControl = null, startFen = DEFAULT_POSITION, id = Date.now() }) {
+  constructor({ players, timeControl = null, startFen = DEFAULT_POSITION, id = Date.now(), rated }) {
     super();
     this.id = id;
     this.date = new Date(id).toISOString();
     this.players = players;
     this.timeControl = timeControl;
+    this.rated = rated;           // only online games can be
     this.startFen = startFen;
     this.chess = new Chess(startFen);
     this.moves = [];
     this.premoves = [];
-    this.result = null;           // '1-0' | '0-1' | '1/2-1/2'
+    this.result = null;           // '1-0' | '0-1' | '1/2-1/2' | '*' (called off)
     this.reason = null;
-    if (timeControl) this.#setClock(new Clock(timeControl));
+    if (timeControl) this.#setClock();
   }
-  #setClock(clock) {
-    this.clock = clock;
+  /** Two people on two devices. */
+  get online() { return Object.values(this.players).some(p => p.type === 'online'); }
+  #setClock(left) {
+    const clock = this.clock = new Clock(this.timeControl, left);
     clock.on('tick', () => this.emit('tick'));
     clock.on('flag', c => {
+      if (this.online) { this.emit('flag', c); return; }
       // A lone king cannot win on time.
       const bare = [...parsePlacement(this.fen).values()].filter(p => p[0] === other(c)).length === 1;
       this.finish(bare ? '1/2-1/2' : c === 'w' ? '0-1' : '1-0', bare ? 'timeoutDraw' : 'timeout');
@@ -67,7 +71,7 @@ export class GameSession extends Emitter {
       rec.clock = this.clock.remaining(m.color);
     }
     this.emit('move', rec);
-    this.#checkEnd();
+    if (!this.online) this.#checkEnd();
     if (!this.over) this.emit('turn', this.turn);
     return rec;
   }
@@ -127,14 +131,14 @@ export class GameSession extends Emitter {
   // --- saving -------------------------------------------------------------
   toJSON() {
     return {
-      id: this.id, date: this.date, players: this.players, timeControl: this.timeControl, startFen: this.startFen,
+      id: this.id, date: this.date, players: this.players, timeControl: this.timeControl, rated: this.rated, startFen: this.startFen,
       uci: this.uciMoves(), result: this.result, reason: this.reason,
       clocks: this.moves.map(m => m.clock ?? null),
       left: this.clock ? { w: this.clock.remaining('w'), b: this.clock.remaining('b') } : null,
     };
   }
   static fromJSON(d) {
-    const g = new GameSession({ players: d.players, startFen: d.startFen, id: d.id });
+    const g = new GameSession({ players: d.players, startFen: d.startFen, id: d.id, rated: d.rated });
     g.date = d.date;
     g.timeControl = d.timeControl;
     d.uci.forEach((u, i) => {
@@ -142,7 +146,7 @@ export class GameSession extends Emitter {
       if (g.moves[i] && d.clocks?.[i] != null) g.moves[i].clock = d.clocks[i];
     });
     if (d.result) { g.result = d.result; g.reason = d.reason; }
-    if (d.timeControl) g.#setClock(new Clock(d.timeControl, d.left ?? undefined));
+    if (d.timeControl) g.#setClock(d.left ?? undefined);
     return g;
   }
 }

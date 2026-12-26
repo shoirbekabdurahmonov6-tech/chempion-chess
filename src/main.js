@@ -13,6 +13,7 @@ import { ReviewController } from './app/review.js';
 import { LiveController } from './app/live.js';
 import { openMenu, openNewGame, openSettings, openGameOver } from './app/dialogs.js';
 import { openDesigns } from './app/designs.js';
+import { openOnline, rejoin, arrive } from './app/online.js';
 
 const $ = id => document.getElementById(id);
 setLanguage(settings.get('lang'));
@@ -27,21 +28,32 @@ const app = {
     app.play.subtitle.textContent = look.name;
   },
   openMenu: () => openMenu(app), openNewGame: () => openNewGame(app), openSettings, openDesigns: () => openDesigns(app),
+  openOnline: () => openOnline(app), rejoin: (code, session) => rejoin(app, code, session),
   gameOver: s => openGameOver(app, s),
   leave() { app.play.deactivate(); app.reviewer.close(); app.live.close(); },
   newGame(o) { app.leave(); app.play.start(o); },
-  review(game) { app.leave(); app.reviewer.open(game); },
-  openLive() { app.leave(); app.live.open(); },
+  /** Another use of the board. An unfinished game against a person would be lost, so that is asked first. */
+  async instead(open) {
+    const { fair } = app.play;
+    if (!await app.play.mayLeave(true)) return;
+    if (fair) app.play.leaveRoom();
+    app.leave();
+    open();
+  },
+  review: game => app.instead(() => app.reviewer.open(game)),
+  openLive: () => app.instead(() => app.live.open()),
+  showEval(on) { if (on === evalAllowed) return; evalAllowed = on; applySettings(); },
   back() { app.leave(); app.play.session.over ? app.play.activate() : app.play.load(app.play.session); },
   get mode() { return [app.live, app.reviewer].find(m => m.active) ?? app.play; },
 };
+let evalAllowed = true;           // not while a game against a person is on
 app.play = new PlayController(ui, app);
 app.reviewer = new ReviewController(ui, app);
 app.live = new LiveController(ui, app);
 
 function applySettings() {
   sound.enabled = settings.get('sound');
-  document.documentElement.classList.toggle('no-eval', !settings.get('evalBar'));
+  document.documentElement.classList.toggle('no-eval', !settings.get('evalBar') || !evalAllowed);
   document.documentElement.classList.toggle('no-coords', !settings.get('coords'));
 }
 settings.on('change', applySettings);
@@ -70,5 +82,8 @@ addEventListener('drop', e => e.preventDefault());
 await app.applyTheme();
 app.play.resume();
 document.documentElement.classList.add('ready');
+arrive(app);
+addEventListener('hashchange', () => arrive(app));
+addEventListener('pageshow', e => { if (e.persisted) arrive(app); });       // back from Google by hand
 registerOffline(apply => toast(t('update.ready'), 20000, { label: t('update.now'), fn: apply }));
 window.chempion = app;          // handy in the console and in tests

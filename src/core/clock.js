@@ -28,6 +28,11 @@ export class Clock extends Emitter {
     if (this.running === color) { this.stop(); this.left[color] += this.inc; }
     this.start(color === 'w' ? 'b' : 'w');
   }
+  /** Takes over the time as the server has measured it. */
+  sync(color, ms) {
+    this.left[color] = ms;
+    if (this.running === color) this.since = performance.now();
+  }
   stop() {
     if (this.running) this.left[this.running] = this.remaining(this.running);
     this.running = null;

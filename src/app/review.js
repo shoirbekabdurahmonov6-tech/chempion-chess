@@ -51,7 +51,7 @@ export class ReviewController {
     // Games saved before the player's own rating was asked for.
     if (!saved.imported) for (const c of ['w', 'b']) if (players[c].type === 'human' && players[other(c)].type === 'bot') players[c].elo ??= settings.get('myElo');
     board.hooks = { canPick: s => this.#canPick(s), targets: s => this.trial.legalFrom(s), onMove: (a, b) => this.#try(a, b), onCancel() {} };
-    this.orient(players.w.type === 'bot' ? 'b' : 'w');
+    this.orient(players.w.type === 'human' ? 'w' : 'b');
     panel.replaceChildren(this.panel);
     this.#draw(false);
     await this.#analyse();
