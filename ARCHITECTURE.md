@@ -5,6 +5,7 @@ Maqsad: bitta oʻzgarish uchun bitta-ikkita kichik faylni oʻqish kifoya boʻlsi
 | Nimani oʻzgartirmoqchisiz | Fayl |
 |---|---|
 | Bot qoʻshish yoki kuchini sozlash | `src/engine/bots.js` (`BOTS` jadvali) |
+| Botlarning odamdek yurishi: neyron tarmoq | `src/engine/human.js`, tarmoqlar `vendor/maia` da |
 | Dvigatelni almashtirish | `src/engine/uci.js` (`ANALYST`, `PLAYER`, `thinker`) |
 | Jonli tahlilda nechta yadro va qancha xotira ishlashi | `src/engine/service.js` (`power`) |
 | Holatni baholash: hajmi, keshi, adolatliligi | `src/engine/evaluate.js` (`BUDGET`) |
@@ -13,7 +14,7 @@ Maqsad: bitta oʻzgarish uchun bitta-ikkita kichik faylni oʻqish kifoya boʻlsi
 | Boshqalarning oʻyinini kuzatish | `src/app/watch.js` (`BranchController` ning davomi), `src/net/watch.js` (aloqa) |
 | Yurish bahosi chegaralari, belgilar, ranglar | `src/review/classify.js` |
 | Tahlil chuqurligi, aniqlik | `src/review/analyze.js`, `src/core/eval-math.js` |
-| Oʻyin darajasi (reyting): jadvallar va hisob | `src/review/rating.js` |
+| Oʻyin darajasi (reyting): jadval va hisob | `src/review/rating.js` |
 | Murabbiy gaplari | `src/review/coach.js` + matnlar `src/i18n/uz.js` |
 | Tahlil ekrani | `src/app/review.js` |
 | Oʻyin jarayoni (bot navbati, oldindan yurish, soat, maslahat) | `src/app/play.js` |
@@ -66,8 +67,24 @@ Server `main` dagi har bir oʻzgarishdan keyin Cloudflare da oʻzi yangilanadi. 
 - `thinker` bir nechta yadroda faqat sahifa `crossOriginIsolated` boʻlsa ishlaydi. GitHub Pages kerakli sarlavhalarni yubora olmaydi, ularni `sw.js` qoʻshadi (`APART`), shuning uchun saytga birinchi kirishda bitta yadro, keyingilarida koʻp yadro. Shu sarlavhalar tufayli boshqa saytdagi rasm, skript va iframe ochilmaydi: hamma fayl oʻzimizda turishi kerak.
 - Adolat qoidalari: hajm vaqt bilan emas, tugunlar soni bilan oʻlchanadi (kuchli va kuchsiz qurilmada natija bir xil); dvigatel yurayotgan tomonni doim oq deb koʻradi (ranglar almashsa, baho ham aynan almashadi); birinchi yurishgacha koʻrsatiladigan baho 0.0. Buni `tests/engine.test.mjs` tekshiradi.
 - Baholash usuli oʻzgarsa, `EVAL_VERSION` ni oshiring: saqlangan tahlillar qayta hisoblanadi.
-- Baholovchi Stockfish 19 Lite, botlar esa Stockfish 10: ularning reytingi oʻshanda oʻlchangan. Juda eski brauzerda baholash ham Stockfish 10 ga oʻtadi.
-- Oʻyin darajasi aniqlikdan emas, `rating.js` jadvallaridan olinadi: har bir yurishda yoʻqotilgan piyodalar soni oʻyinchining odatdagi reytingini (`myElo` sozlamasi, botning darajasi yoki PGN dagi Elo) yuqori yoki past suradi. Botlar va odamlar uchun jadval alohida, chunki bir xil reytingli bot va odam bir xil xato qilmaydi.
+- Baholovchi Stockfish 19 Lite. Juda eski brauzerda baholash Stockfish 10 ga oʻtadi.
+- Bot yurishni Maia tarmogʻidan oladi: u millionlab odam oʻyinidan shu holatda qaysi yurish qanchalik koʻp tanlanishini oʻrgangan. 1500 va undan kuchli botlar bu yurishlarni Stockfish 10 bilan ham tekshiradi. Tarmoq, dvigatel yoki sozlama oʻzgarsa, bot reytingi qayta oʻlchanadi.
+- Oʻyin darajasi aniqlikdan emas, `rating.js` jadvalidan olinadi: har bir yurishda yoʻqotilgan piyodalar soni oʻyinchining odatdagi reytingini (`myElo` sozlamasi, botning darajasi yoki PGN dagi Elo) yuqori yoki past suradi. Jadval botlar va odamlar uchun bitta: botlar yurishni odamdek tanlaydi, shuning uchun xatolari ham oʻxshash.
 - Telefonda panel qismlari `display: contents` bilan taxta atrofiga `order` boʻyicha joylashadi (taxta 5).
-- Bot reytinglari Stockfish `Skill Level` darajalariga qarshi qisqa oʻyinlar bilan taxminan oʻlchangan.
 - Saytga chiqarishdan oldin `npm run release`: `sw.js` dagi fayllar roʻyxati va versiya yangilanadi (unutilsa, test xato beradi).
+
+## Bot reytinglari
+
+Maqsad: N deb yozilgan bot chess.com rapid da N reytingli odam bilan teng oʻynasin. Qanday oʻlchangan:
+
+1. Oʻlchov raqibi Maia-3: har xil darajadagi odamlarni taqlid qiladigan katta tarmoq (ilovaga kirmagan). Uning darajalari oʻz yorligʻi bilan emas, Lichess da odamlarga qarshi oʻynagan akkauntlari topgan rapid reytingi bilan belgilangan.
+2. Lichess reytingi chess.com ga ChessGoals jadvali (2026-yil iyul) boʻyicha oʻtkazilgan.
+3. Shkala tekshirilgan: Maia-1 botlari Lichess da odamlarga qarshi 1,2 million oʻyin oʻynab 1507, 1686 va 1708 topgan, bizning usul ularga 1564, 1686 va 1824 berdi.
+4. Botlar shu raqibga va bir-biriga qarshi oʻynagan, `heat`, `depth`, `spread` natija yorliqqa tushguncha sozlangan.
+
+| Bot | Oʻlchangan reyting | Nimaga tayanadi |
+|---|---|---|
+| Umid 400, Laylo 700, Bekzod 1000, Nodira 1200 | 402, 693, 989, 1211 (±31–38) | har biri 140 oʻyin, model bilan toʻgʻridan-toʻgʻri |
+| Jasur 1500, Malika 1800, Sardor 2100, Kamola 2400 | 1502, 1802, 2095, 2407 (±20–45) | 1160 oʻyin boʻyicha bitta silliq egri chiziq |
+
+Cheklovlar: raqib odam emas, odam modeli; shkalaning oʻzida 60 ball atrofida (eng koʻpi 120) xato boʻlishi mumkin. Model chess.com dagi 1900 dan kuchli oʻynay olmaydi, shuning uchun 2100 va 2400 asosan botlarning oʻzaro oʻyinlariga tayanadi. 400 va 2400 da ChessGoals jadvali davom ettirilgan. Chempion (3000) toʻliq kuchdagi dvigatel, oʻlchanmagan. Haqiqiy odamlar oʻyini yigʻilsa, sozlama shunga qarab tuzatiladi.

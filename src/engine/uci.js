@@ -74,8 +74,8 @@ export class Engine {
   /**
    * Analyse a position. A newer call interrupts the running one.
    * @param {{fen:string, moves?:string[], turn:'w'|'b', depth?:number, nodes?:number, movetime?:number, multipv?:number,
-   *          fresh?:boolean, onInfo?:(r:object)=>void, queue?:boolean}} req  fen+moves lets the engine see repetitions.
-   *          fresh + nodes gives the same answer every time, on every device
+   *          only?:string[], fresh?:boolean, onInfo?:(r:object)=>void, queue?:boolean}} req  fen+moves lets the engine see repetitions.
+   *          fresh + nodes gives the same answer every time, on every device; only = look at these moves and no others
    * @returns {Promise<{lines:{score,pv:string[],depth}[], depth, best, aborted}>} scores are from White's side
    */
   analyse(req) {
@@ -91,7 +91,8 @@ export class Engine {
         this.#job = { req, lines: [], depth: 0, resolve, timer: setTimeout(() => this.#restart(), limit) };
         if (req.fresh) this.#send('ucinewgame');
         this.#send(`position fen ${req.fen}${req.moves?.length ? ' moves ' + req.moves.join(' ') : ''}`);
-        this.#send('go' + ['depth', 'nodes', 'movetime'].map(k => (req[k] ? ` ${k} ${req[k]}` : '')).join(''));
+        this.#send('go' + ['depth', 'nodes', 'movetime'].map(k => (req[k] ? ` ${k} ${req[k]}` : '')).join('')
+          + (req.only ? ` searchmoves ${req.only.join(' ')}` : ''));
       });
     };
     const p = this.#busy.then(run, run);

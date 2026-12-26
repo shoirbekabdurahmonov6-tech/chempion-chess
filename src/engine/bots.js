@@ -1,41 +1,50 @@
 // Bot opponents. Every bot is plain data, so adding one means adding a row.
-//  depth/movetime  how far it looks         lines  how many candidate moves it weighs
-//  spread          how often it picks a weaker candidate (centipawns; 0 = always the best)
-//  slip            chance of a careless random move
-// Ratings are estimates, measured by matches against Stockfish skill levels (see ARCHITECTURE.md).
+//  net     whose habits it has: a network that learned from players of that level (human.js)
+//  heat    how freely it picks among the moves such players make: 1 = as often as they do, lower = the common ones more often
+//  depth   how far it checks those moves with the engine; without it the bot trusts its first impression
+//  spread  how closely it follows that check: a move that loses this many centipawns is 2.7 times less likely
+// Without a net the bot is the engine itself. How the ratings were measured: ARCHITECTURE.md.
 import { Chess } from '../../vendor/chess.js';
 import { winFor } from '../core/eval-math.js';
 import { loadOpenings, bookWeight } from '../core/openings.js';
+import { humanMoves } from './human.js';
 
 export const BOTS = [
-  { id: 'umid',   name: 'Umid',     elo: 400,  piece: 'P', depth: 1,  lines: 40, spread: 190, slip: .22 },
-  { id: 'laylo',  name: 'Laylo',    elo: 700,  piece: 'P', depth: 2,  lines: 40, spread: 130, slip: .11 },
-  { id: 'bekzod', name: 'Bekzod',   elo: 1000, piece: 'N', depth: 2,  lines: 40, spread: 85,  slip: .06 },
-  { id: 'nodira', name: 'Nodira',   elo: 1300, piece: 'N', depth: 3,  lines: 24, spread: 95,  slip: .05 },
-  { id: 'jasur',  name: 'Jasur',    elo: 1600, piece: 'B', depth: 4,  lines: 20, spread: 74,  slip: .03 },
-  { id: 'malika', name: 'Malika',   elo: 1900, piece: 'B', depth: 6,  lines: 14, spread: 46,  slip: .005 },
-  { id: 'sardor', name: 'Sardor',   elo: 2200, piece: 'R', depth: 8,  lines: 6,  spread: 30,  slip: 0 },
-  { id: 'kamola', name: 'Kamola',   elo: 2500, piece: 'Q', depth: 10, lines: 4,  spread: 14,  slip: 0 },
-  { id: 'champ',  name: 'Chempion', elo: 3000, piece: 'K', depth: 22, lines: 1,  spread: 0,   slip: 0, movetime: 1500 },
+  { id: 'umid',   name: 'Umid',     elo: 400,  piece: 'P', net: 'maia-1100', heat: 1.55 },
+  { id: 'laylo',  name: 'Laylo',    elo: 700,  piece: 'P', net: 'maia-1100', heat: 1.08 },
+  { id: 'bekzod', name: 'Bekzod',   elo: 1000, piece: 'N', net: 'maia-1100', heat: .73 },
+  { id: 'nodira', name: 'Nodira',   elo: 1200, piece: 'N', net: 'maia-1900', heat: .78 },
+  { id: 'jasur',  name: 'Jasur',    elo: 1500, piece: 'B', net: 'maia-1900', heat: .8, depth: 4, spread: 600 },
+  { id: 'malika', name: 'Malika',   elo: 1800, piece: 'B', net: 'maia-1900', heat: .8, depth: 4, spread: 130 },
+  { id: 'sardor', name: 'Sardor',   elo: 2100, piece: 'R', net: 'maia-1900', heat: .8, depth: 6, spread: 52 },
+  { id: 'kamola', name: 'Kamola',   elo: 2400, piece: 'Q', net: 'maia-1900', heat: .8, depth: 11, spread: 40 },
+  { id: 'champ',  name: 'Chempion', elo: 3000, piece: 'K', depth: 22, movetime: 1500 },
 ];
 export const botById = id => BOTS.find(b => b.id === id) ?? BOTS[2];
 
 const value = s => ('mate' in s ? Math.sign(s.mate || 1) * (3000 - Math.min(20, Math.abs(s.mate)) * 10) : Math.max(-2000, Math.min(2000, s.cp)));
 
-/** Chooses among engine lines the way this bot would. Pure, so it can be tested. */
-export function pickMove(bot, lines, turn, rnd = Math.random) {
-  const list = lines.map(l => ({ uci: l.pv[0], v: value(l.score) * (turn === 'w' ? 1 : -1) }));
-  if (bot.slip && rnd() < bot.slip) return list[Math.floor(rnd() * list.length)].uci;
-  if (!bot.spread) return list[0].uci;
-  const top = Math.max(...list.map(m => m.v));
-  const weights = list.map(m => Math.exp(-(top - m.v) / bot.spread));
-  let r = rnd() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < list.length; i++) if ((r -= weights[i]) <= 0) return list[i].uci;
-  return list[0].uci;
+/** The moves worth checking: those a player like this makes at least once in 200 times. */
+export function plausible(moves, heat = 1, most = 12) {
+  const sorted = [...moves].sort((a, b) => b.score - a.score), top = sorted[0].score;
+  const weight = m => Math.exp((m.score - top) / Math.max(1, heat)), sum = sorted.reduce((n, m) => n + weight(m), 0);
+  return sorted.slice(0, most).filter(m => m === sorted[0] || weight(m) / sum >= .005);
+}
+/** Chooses the way this bot would: by habit, corrected by what the check says. Pure, so it can be tested. */
+export function pickMove(bot, moves, lines, turn, rnd = Math.random) {
+  let list = moves.map(m => ({ uci: m.uci, w: m.score / bot.heat }));
+  if (lines?.length) {
+    const seen = new Map(lines.map(l => [l.pv[0], value(l.score) * (turn === 'w' ? 1 : -1)])), best = Math.max(...seen.values());
+    list = list.filter(m => seen.has(m.uci)).map(m => ({ uci: m.uci, w: m.w - (best - seen.get(m.uci)) / bot.spread }));
+  }
+  const top = Math.max(...list.map(m => m.w));
+  for (const m of list) m.w = Math.exp(m.w - top);
+  let r = rnd() * list.reduce((n, m) => n + m.w, 0);
+  return (list.find(m => (r -= m.w) <= 0) ?? list[0]).uci;
 }
 
 const BOOK_PLIES = 8;
-/** Sound opening moves, so that games start naturally and differ from each other. */
+/** Sound opening moves, so that the engine's games start naturally and differ from each other. */
 async function bookMove(engine, session) {
   if (session.moves.length >= BOOK_PLIES) return null;
   await loadOpenings();
@@ -48,14 +57,19 @@ async function bookMove(engine, session) {
 }
 
 export async function botMove(engine, bot, session) {
-  const book = await bookMove(engine, session);
-  if (book) return book;
-  const res = await engine.analyse({
-    fen: session.startFen, moves: session.uciMoves(), turn: session.turn,
-    depth: bot.depth, movetime: bot.movetime, multipv: bot.lines,
-  });
-  if (res.aborted || !res.lines.length) return res.aborted ? null : res.best;
-  return pickMove(bot, res.lines, session.turn);
+  const position = { fen: session.startFen, moves: session.uciMoves(), turn: session.turn, depth: bot.depth, movetime: bot.movetime };
+  if (!bot.net) return await bookMove(engine, session) ?? (await engine.analyse(position)).best;
+  const fens = Array.from({ length: session.moves.length + 1 }, (_, ply) => session.fenAt(ply));
+  let moves;
+  try { moves = await humanMoves(bot.net, fens); } catch (e) {
+    console.warn('no network, playing on without habits', e);
+    const { lines, aborted } = await engine.analyse({ ...position, depth: bot.depth ?? 2, multipv: 12 });
+    return aborted ? null : pickMove({ heat: 1, spread: bot.spread ?? 200 }, lines.map(l => ({ uci: l.pv[0], score: 0 })), lines, session.turn);
+  }
+  const checked = plausible(moves, bot.heat);
+  if (!bot.depth || checked.length === 1) return pickMove(bot, moves, null, session.turn);
+  const { lines, aborted } = await engine.analyse({ ...position, only: checked.map(m => m.uci), multipv: checked.length });
+  return aborted ? null : pickMove(bot, moves, lines, session.turn);
 }
 
 /** Would this side take a draw now? */

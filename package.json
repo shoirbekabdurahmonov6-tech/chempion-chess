@@ -9,6 +9,7 @@
     "test": "node --test",
     "theme": "node tools/pack-theme.mjs",
     "openings": "node tools/build-openings.mjs",
+    "maia": "node tools/build-maia.mjs",
     "release": "node tools/release.mjs"
   }
 }

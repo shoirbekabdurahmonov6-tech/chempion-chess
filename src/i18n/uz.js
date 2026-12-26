@@ -8,7 +8,7 @@ export default {
   noMoves: 'Birinchi yurishni kutyapmiz', noOpening: 'Debyut', premoveOn: 'Oldindan yurish: {n}. Bekor qilish uchun boʻsh joyni bosing',
   newGame: 'Yangi oʻyin', rematch: 'Qayta oʻynash', review: 'Oʻyin tahlili', myGames: 'Oʻyinlarim', importPgn: 'PGN tahlil qilish',
   vsBot: 'Botga qarshi', twoPlayers: 'Ikki kishi', chooseBot: 'Raqibni tanlang', side: 'Rangingiz', random: 'Tasodifiy', time: 'Vaqt', noTime: 'Cheklovsiz', start: 'Oʻyinni boshlash',
-  botNote: 'Reytinglar taxminiy',
+  botNote: 'Har biri chess.com (rapid) dagi shu reytingli odamdek oʻynashga sozlangan. Chempion esa toʻliq kuchdagi dvigatel.',
   resignAsk: 'Taslim boʻlasizmi?', drawAsk: 'Ikkala oʻyinchi ham durangga rozimi?', drawNo: '{name} durangga rozi boʻlmadi', newAsk: 'Hozirgi oʻyin tugatilsinmi?',
   engineFail: 'Shaxmat dvigateli yuklanmadi. Internetni tekshirib, sahifani yangilang.',
   winW: 'Oqlar yutdi', winB: 'Qoralar yutdi', youWin: 'Siz yutdingiz!', youLose: '{name} yutdi', drawn: 'Durang',
@@ -32,7 +32,7 @@ export default {
     tray: 'Donalar roʻyxati', trayD: 'Har bir oʻyinchi yonida nima koʻrinsin',
     trayLost: 'Oʻzi yoʻqotgan', trayTaken: 'Raqibdan olgan',
     level: 'Tahlil chuqurligi', levelD: 'Chuqurroq tahlil aniqroq, lekin sekinroq', fast: 'Tez', normal: 'Oʻrtacha', deep: 'Chuqur',
-    about: 'Baholash: Stockfish 19 Lite, botlar: Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).', cores: 'Jonli tahlil shu qurilmaning {n} ta yadrosida ishlaydi.',
+    about: 'Baholash: Stockfish 19 Lite, botlar: Maia va Stockfish 10 (GPL v3). Qoidalar: chess.js. Debyutlar: lichess.org (CC0).', cores: 'Jonli tahlil shu qurilmaning {n} ta yadrosida ishlaydi.',
   },
 
   // Against people on other devices

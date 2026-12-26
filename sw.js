@@ -1,7 +1,7 @@
 // Offline copy of the hosted app. `npm run release` fills in VERSION and FILES.
 // A new version is downloaded whole in the background and takes over when the
 // player agrees (or on the next start), so old and new files never mix.
-const VERSION = 'ccuz-dfd8059a0b';
+const VERSION = 'ccuz-a1822048dd';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -33,6 +33,7 @@ const FILES = [
   'src/core/premove.js',
   'src/engine/bots.js',
   'src/engine/evaluate.js',
+  'src/engine/human.js',
   'src/engine/service.js',
   'src/engine/uci.js',
   'src/game/pgn.js',
@@ -110,6 +111,8 @@ const FILES = [
   'themes/slate/wQ.webp',
   'themes/slate/wR.webp',
   'vendor/chess.js',
+  'vendor/maia/maia-1100.bin',
+  'vendor/maia/maia-1900.bin',
   'vendor/stockfish/stockfish.wasm',
   'vendor/stockfish/stockfish.wasm.js',
   'vendor/stockfish-19/stockfish-19-lite-single.js',
